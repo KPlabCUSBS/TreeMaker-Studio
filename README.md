@@ -1,7 +1,6 @@
 # Tree Maker Studio
 
-A lightweight, zero-dependency, browser-based phylogenetic tree viewer, editor, and exporter inspired from iTOL.
-Built with vanilla HTML, CSS, JavaScript, and inline SVG—just open the file in a browser and start working with Newick trees (or related).
+A lightweight, zero-dependency, browser-based phylogenetic tree viewer, editor, and exporter. The UI layout and interactive workflow is inspired by iTOL (Interactive Tree Of Life). Built with vanilla HTML, CSS, JavaScript, and inline SVG—just open the file in a browser and start working with Newick trees (or related).
 
 ## Features
 
@@ -40,3 +39,13 @@ Built with vanilla HTML, CSS, JavaScript, and inline SVG—just open the file in
 - **PNG:** High-resolution 3x raster export.
 - **Newick (`.nwk`):** Export the edited/rerooted tree topology.
 - Supports both **Full image** and **Screen** export areas.
+
+### Action,Control
+- **Pan canvas** Left-click + Drag
+- **Zoom in/out** Mouse wheel (centered on cursor)
+- **Open node menu** "Single-click node, branch, or label"
+- **Collapse/Expand clade** Double-click or Shift + Click (or enable Quick Collapse Mode and then click)
+- **Zoom to search matches** Press Enter in search bar or click the match count badge
+
+### License
+This project is open source and available under the MIT License.
