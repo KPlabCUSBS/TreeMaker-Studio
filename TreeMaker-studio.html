@@ -1,0 +1,3813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tree Maker Studio</title>
+  <style>
+    /* =========================================================================
+       BASE & THEME TOKENS (Classic Light-Grey / White Precision UI)
+       ========================================================================= */
+    :root {
+      --bg-app: #f3f5f8;
+      --bg-canvas: #ffffff;
+      --bg-panel: #f4f5f7;
+      --bg-panel-head: #e2e5ea;
+      --bg-section: #ffffff;
+      --border: #c9cfd8;
+      --border-light: #e2e6ec;
+      --text-main: #1f242c;
+      --text-muted: #5b6472;
+      --accent: #2563eb;
+      --accent-soft: #e0ebff;
+      --accent-hover: #1d4ed8;
+      --green: #16a34a;
+      --green-hover: #15803d;
+      --amber: #f59e0b;
+      --amber-hover: #d97706;
+      --danger: #dc2626;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.14);
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      color: var(--text-main);
+      background: var(--bg-app);
+      user-select: none;
+    }
+
+    /* =========================================================================
+       TOP TOOLBAR
+       ========================================================================= */
+    #topbar {
+      height: 44px;
+      background: linear-gradient(to bottom, #ffffff, #eef1f5);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      gap: 7px;
+      z-index: 30;
+      position: relative;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: #0f172a;
+      white-space: nowrap;
+      margin-right: 4px;
+    }
+    .brand-icon {
+      width: auto; height: 24px; padding: 0 5px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 13px;
+      box-shadow: var(--shadow-sm);
+    }
+    .tb-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+
+    .tb-btn {
+      height: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: linear-gradient(to bottom, #ffffff, #edf0f4);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+    }
+    .tb-btn:hover { background: #e8edf4; border-color: #aeb7c4; }
+    .tb-btn:active { background: #dde4ee; }
+    .tb-btn.primary {
+      background: linear-gradient(to bottom, #3b82f6, #2563eb);
+      border-color: #1d4ed8;
+      color: #fff;
+    }
+    .tb-btn.primary:hover { background: linear-gradient(to bottom, #2563eb, #1d4ed8); }
+
+    .tb-btn.quick-collapse-active {
+      background: linear-gradient(to bottom, #f59e0b, #d97706);
+      border-color: #b45309;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+    }
+
+    .tb-select {
+      height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: #fff;
+      color: var(--text-main);
+      font-size: 11.5px;
+      padding: 0 6px;
+      cursor: pointer;
+    }
+
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      height: 28px;
+      padding: 0 7px;
+      gap: 5px;
+      min-width: 155px;
+    }
+    .search-wrap input {
+      border: none; outline: none; font-size: 11.5px; width: 110px; background: transparent;
+      color: var(--text-main);
+    }
+    .search-count {
+      font-size: 10.5px; color: var(--text-muted); font-weight: 600; white-space: nowrap;
+    }
+	.search-count.clickable {
+	  cursor: pointer;
+	  color: var(--accent);
+	  background: var(--accent-soft);
+	  padding: 2px 6px;
+	  border-radius: 4px;
+	}
+	.search-count.clickable:hover {
+	  background: #c7dbff;
+	}
+    .tb-spacer { flex: 1; min-width: 6px; }
+
+    /* =========================================================================
+       MAIN WORKSPACE (CANVAS + RIGHT CONTROL PANEL)
+       ========================================================================= */
+    #workspace {
+      display: flex;
+      width: 100%;
+      height: calc(100vh - 44px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #canvas-container {
+      flex: 1;
+      position: relative;
+      background: var(--bg-canvas);
+      overflow: hidden;
+      cursor: grab;
+    }
+    #canvas-container.panning { cursor: grabbing; }
+    #canvas-container.quick-collapse-cursor { cursor: crosshair; }
+
+    #tree-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Bottom-left hint bar */
+    #hint-bar {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      box-shadow: var(--shadow-sm);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 15;
+    }
+    #hint-bar .hint-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+    }
+    #hint-bar .hint-badge.qc {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    /* Panel Restore Button when minimized */
+    #btn-restore-panel {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      display: none;
+      z-index: 25;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* =========================================================================
+       RIGHT CONTROL PANEL (CLASSIC STYLE)
+       ========================================================================= */
+    #control-panel {
+      width: 332px;
+      min-width: 310px;
+      max-width: 360px;
+      height: 100%;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+      box-shadow: -2px 0 10px rgba(0, 0, 0, 0.05);
+    }
+    #control-panel.minimized { display: none; }
+
+    .panel-header {
+      height: 32px;
+      background: linear-gradient(to bottom, #e6e9ef, #d8dde5);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #1e242d;
+    }
+    .panel-header-btns { display: flex; gap: 4px; }
+    .icon-btn {
+      width: 22px; height: 22px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: #334155;
+    }
+    .icon-btn:hover { background: rgba(0,0,0,0.08); border-color: #b8c0cc; }
+
+    /* Tabs */
+    .panel-tabs {
+      display: flex;
+      background: #dde1e7;
+      padding: 4px 6px 0 6px;
+      gap: 3px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 6px 4px;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 5px 5px 0 0;
+      background: linear-gradient(to bottom, #f4f6f9, #e4e8ee);
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tab-btn:hover { background: #f8fafc; }
+    .tab-btn.active {
+      background: #ffffff;
+      color: #111827;
+      position: relative;
+      top: 1px;
+      padding-bottom: 7px;
+    }
+
+    /* Tab Body */
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      background: #ffffff;
+      padding: 8px 10px 14px 10px;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Sections & Rows */
+    .ctrl-section {
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+    .ctrl-section:last-child { border-bottom: none; margin-bottom: 0; }
+    .sec-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+      min-height: 24px;
+    }
+    .ctrl-label {
+      font-size: 11.5px;
+      color: #334155;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ctrl-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    /* Segmented Controls (Signature style) */
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid #b8c1ce;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #e9ecf1;
+      flex: 1;
+      max-width: 195px;
+    }
+    .seg-group.full { max-width: none; }
+    .seg-btn {
+      flex: 1;
+      border: none;
+      border-right: 1px solid #c5cdd8;
+      background: linear-gradient(to bottom, #f2f4f7, #e2e6ec);
+      color: #334155;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn:hover { background: #eef2f7; }
+    .seg-btn.active {
+      background: linear-gradient(to bottom, #dbe7ff, #c5d8ff);
+      color: #0f172a;
+      font-weight: 700;
+      box-shadow: inset 0 1px 2px rgba(37, 99, 235, 0.18);
+    }
+
+    /* Inputs */
+    input[type="number"], input[type="text"], select, textarea {
+      border: 1px solid #bec6d2;
+      border-radius: 4px;
+      background: #fff;
+      color: var(--text-main);
+      font-size: 11.5px;
+      padding: 3px 6px;
+      font-family: var(--font-ui);
+    }
+    input[type="number"] { width: 64px; text-align: right; }
+    input[type="color"] {
+      width: 28px; height: 24px;
+      border: 1px solid #bec6d2;
+      border-radius: 4px;
+      padding: 1px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .mini-toggle {
+      width: 24px; height: 24px;
+      border: 1px solid #bec6d2;
+      border-radius: 4px;
+      background: #f3f5f8;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 11.5px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .mini-toggle.active {
+      background: #dbe7ff;
+      border-color: #60a5fa;
+      color: #1d4ed8;
+    }
+
+    .action-btn {
+      padding: 4px 10px;
+      border: 1px solid #b8c1ce;
+      border-radius: 4px;
+      background: linear-gradient(to bottom, #f8fafc, #e5e9f0);
+      color: #1e293b;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .action-btn:hover { background: #e2e8f0; }
+    .action-btn.green {
+      background: linear-gradient(to bottom, #22c55e, #16a34a);
+      border-color: #15803d;
+      color: #fff;
+      padding: 7px 14px;
+      font-size: 12.5px;
+    }
+    .action-btn.green:hover { background: linear-gradient(to bottom, #16a34a, #15803d); }
+    .action-btn.danger {
+      background: linear-gradient(to bottom, #ef4444, #dc2626);
+      border-color: #b91c1c;
+      color: #fff;
+    }
+
+    /* Sticky Panel Footer */
+    .panel-footer {
+      height: 40px;
+      background: #e6e9ef;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      gap: 6px;
+    }
+    .footer-btn {
+      flex: 1;
+      height: 28px;
+      border: 1px solid #aeb7c4;
+      border-radius: 4px;
+      background: linear-gradient(to bottom, #f8fafc, #dfe4ec);
+      color: #1e293b;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .footer-btn:hover:not(:disabled) { background: #d5dce6; }
+    .footer-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .footer-btn.reset {
+      background: linear-gradient(to bottom, #fde047, #facc15);
+      border-color: #ca8a04;
+      color: #1e293b;
+    }
+    .footer-btn.reset:hover { background: #eab308; }
+
+    /* Dataset Cards */
+    .ds-card {
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 8px;
+      margin-bottom: 8px;
+      background: #f9fafb;
+    }
+    .ds-card textarea {
+      width: 100%;
+      height: 74px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      margin-top: 5px;
+      resize: vertical;
+    }
+
+    /* =========================================================================
+       SVG INTERACTIVE ELEMENTS
+       ========================================================================= */
+    .leaf-label { cursor: pointer; }
+    .leaf-label.search-match { fill: #d97706 !important; font-weight: 700 !important; }
+    .collapsed-shape { cursor: pointer; transition: filter 0.12s; }
+    .collapsed-shape:hover { filter: brightness(0.92); }
+    .hit-branch { cursor: pointer; }
+    .hit-node { cursor: pointer; }
+
+    /* =========================================================================
+       FLOATING NODE ACTION CONTEXT MENU
+       ========================================================================= */
+    #nodeContextMenu {
+      position: fixed;
+      display: none;
+      width: 248px;
+      background: #ffffff;
+      border: 1px solid #aeb7c4;
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+      z-index: 600;
+      overflow: hidden;
+    }
+    .ncm-head {
+      background: linear-gradient(to bottom, #f1f5f9, #e2e8f0);
+      border-bottom: 1px solid #cbd5e1;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ncm-title {
+      font-weight: 700;
+      font-size: 12px;
+      color: #0f172a;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 195px;
+    }
+    .ncm-close {
+      border: none; background: transparent; cursor: pointer;
+      font-size: 14px; color: #64748b; padding: 0 2px;
+    }
+    .ncm-close:hover { color: #0f172a; }
+    .ncm-meta {
+      padding: 4px 10px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 10.5px;
+      color: #475569;
+      display: flex;
+      gap: 10px;
+    }
+    .ncm-body { padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+    .ncm-btn {
+      width: 100%;
+      text-align: left;
+      padding: 6px 9px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: #1e293b;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .ncm-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .ncm-btn.primary {
+      background: linear-gradient(to bottom, #3b82f6, #2563eb);
+      color: #fff;
+      font-weight: 700;
+      justify-content: center;
+    }
+    .ncm-btn.primary:hover { background: linear-gradient(to bottom, #2563eb, #1d4ed8); }
+    .ncm-btn.danger { color: #dc2626; }
+    .ncm-btn.danger:hover { background: #fef2f2; border-color: #fecaca; }
+    .ncm-sep { height: 1px; background: #e2e8f0; margin: 2px 0; }
+
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px 4px 6px;
+    }
+    .swatch {
+      width: 18px; height: 18px;
+      border-radius: 4px;
+      border: 1px solid rgba(0,0,0,0.2);
+      cursor: pointer;
+    }
+    .swatch:hover { transform: scale(1.12); }
+
+    /* =========================================================================
+       NODE INFORMATION HOVER TOOLTIP (NEVER BLOCKS CLICKS)
+       ========================================================================= */
+    #node-tooltip {
+      position: fixed;
+      display: none;
+      pointer-events: none !important;
+      min-width: 215px;
+      max-width: 330px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #b8c2cc;
+      border-radius: 5px;
+      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.16);
+      z-index: 700;
+      overflow: hidden;
+    }
+    .nt-head {
+      background: linear-gradient(to bottom, #e6e9ed, #f8f9fa);
+      border-bottom: 1px solid #d0d7de;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #24292f;
+    }
+    .nt-body { padding: 8px 12px; }
+    .nt-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1f2328;
+      margin-bottom: 5px;
+      word-break: break-word;
+    }
+    .nt-row {
+      font-size: 11.5px;
+      color: #24292f;
+      margin-bottom: 2px;
+      display: flex;
+      gap: 6px;
+    }
+    .nt-row b { font-weight: 700; color: #1f2328; }
+
+    /* =========================================================================
+       MODALS & TOAST
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 800;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 480px;
+      max-width: 92vw;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 10px 14px;
+      background: #f1f5f9;
+      border-bottom: 1px solid #cbd5e1;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body { padding: 14px; }
+    .modal-body textarea {
+      width: 100%;
+      height: 150px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      padding: 8px;
+    }
+    .modal-foot {
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 900;
+      box-shadow: var(--shadow-md);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       TOP TOOLBAR
+       ========================================================================= -->
+  <header id="topbar">
+    <div class="brand">
+      <div class="brand-icon">TMS</div>
+      <span>Tree Maker Studio</span>
+    </div>
+
+    <input type="file" id="nwk-file-input" accept=".nwk,.newick,.tre,.tree,.txt" style="display:none" />
+    <button class="tb-btn primary" id="btn-upload-nwk" title="Upload a Newick tree file">Upload Newick</button>
+    <button class="tb-btn" id="btn-paste-nwk" title="Paste raw Newick string">Paste Newick</button>
+
+    <select id="sample-tree-select" class="tb-select" title="Select a built-in sample phylogeny">
+      <option value="uniprot" selected>UniProt Protein Tree (35 leaves)</option>
+      <option value="vertebrates">Vertebrate Phylogeny (24 leaves)</option>
+    </select>
+
+    <div class="tb-sep"></div>
+
+    <button class="tb-btn" id="btn-quick-collapse" title="When active, a single click on any internal node, branch, or collapsed clade immediately collapses or expands it">
+      &#9654; Quick Collapse Mode: OFF
+    </button>
+
+    <div class="tb-sep"></div>
+
+    <div class="search-wrap">
+      <span>&#128269;</span>
+      <input type="text" id="search-input" placeholder="Search leaves..." />
+      <span class="search-count" id="search-count"></span>
+    </div>
+
+    <div class="tb-spacer"></div>
+
+    <button class="tb-btn" id="btn-zoom-in" title="Zoom In">+</button>
+    <button class="tb-btn" id="btn-zoom-out" title="Zoom Out">&minus;</button>
+    <button class="tb-btn" id="btn-fit" title="Fit tree to screen">Fit</button>
+  </header>
+
+  <!-- =========================================================================
+       MAIN WORKSPACE
+       ========================================================================= -->
+  <main id="workspace">
+    <div id="canvas-container">
+      <svg id="tree-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs id="svg-defs"></defs>
+        <g id="viewport">
+          <g id="layer-ranges"></g>
+          <g id="layer-scales"></g>
+          <g id="layer-branches"></g>
+          <g id="layer-connectors"></g>
+          <g id="layer-collapsed"></g>
+          <g id="layer-nodes"></g>
+          <g id="layer-metadata"></g>
+          <g id="layer-labels"></g>
+          <g id="layer-datasets"></g>
+          <g id="layer-hover" pointer-events="none"></g>
+          <!-- Dedicated hit-target layer ON TOP so nothing ever blocks node/branch clicks -->
+          <g id="layer-hit-targets"></g>
+        </g>
+        <g id="layer-scalebox"></g>
+        <g id="layer-legend"></g>
+      </svg>
+
+      <div id="hint-bar">
+        <span class="hint-badge" id="hint-mode-badge">Unrooted</span>
+        <span id="hint-text">Click node/branch for menu &bull; Double-click or Shift+Click to collapse/expand &bull; Scroll to zoom &bull; Drag to pan</span>
+      </div>
+
+      <button class="tb-btn primary" id="btn-restore-panel">&#9881; Control Panel</button>
+    </div>
+
+    <!-- =========================================================================
+         RIGHT CONTROL PANEL
+         ========================================================================= -->
+    <aside id="control-panel">
+      <div class="panel-header">
+        <span>Control panel</span>
+        <div class="panel-header-btns">
+          <button class="icon-btn" id="btn-min-panel" title="Minimize control panel">&minus;</button>
+        </div>
+      </div>
+
+      <div class="panel-tabs">
+        <button class="tab-btn active" data-tab="basic">Basic</button>
+        <button class="tab-btn" data-tab="advanced">Advanced</button>
+        <button class="tab-btn" data-tab="datasets">Datasets</button>
+        <button class="tab-btn" data-tab="export">Export</button>
+      </div>
+
+      <div class="panel-body">
+        <!-- ===================== BASIC TAB ===================== -->
+        <div class="tab-pane active" id="tab-basic">
+          <div class="ctrl-section">
+            <div class="ctrl-row">
+              <span class="ctrl-label"><b>Mode</b></span>
+              <div class="seg-group full" data-seg="mode">
+                <button class="seg-btn" data-val="circular">Circular</button>
+                <button class="seg-btn" data-val="rectangular">Rectangular</button>
+                <button class="seg-btn active" data-val="unrooted">Unrooted</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="sec-title">Mode options</div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Rotation (&deg;):</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-rotation" value="0" min="0" max="360" step="5" />
+              </div>
+            </div>
+            <div class="ctrl-row mode-only-circular" style="display:none">
+              <span class="ctrl-label">Arc (&deg;):</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-arc" value="350" min="10" max="360" step="5" />
+              </div>
+            </div>
+            <div class="ctrl-row mode-only-unrooted">
+              <span class="ctrl-label">Equal-daylight (iter):</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-daylight" value="0" min="0" max="10" step="1" />
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Branch lengths:</span>
+              <div class="seg-group" data-seg="useBranchLengths">
+                <button class="seg-btn active" data-val="true">Use</button>
+                <button class="seg-btn" data-val="false">Ignore</button>
+              </div>
+            </div>
+            <div class="ctrl-row mode-not-unrooted" style="display:none">
+              <span class="ctrl-label">Invert tree:</span>
+              <div class="seg-group" data-seg="invertTree">
+                <button class="seg-btn" data-val="true">Yes</button>
+                <button class="seg-btn active" data-val="false">No</button>
+              </div>
+            </div>
+            <div class="ctrl-row mode-only-rectangular" style="display:none">
+              <span class="ctrl-label">Slanted:</span>
+              <div class="seg-group" data-seg="slanted">
+                <button class="seg-btn" data-val="true">Yes</button>
+                <button class="seg-btn active" data-val="false">No</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="ctrl-row">
+              <span class="ctrl-label"><b>Labels</b></span>
+              <div class="seg-group" data-seg="showLabels">
+                <button class="seg-btn active" data-val="true">Display</button>
+                <button class="seg-btn" data-val="false">Hide</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Font:</span>
+              <div class="ctrl-right">
+                <select id="opt-font" style="width:140px">
+                  <option value="Arial, sans-serif">Arial</option>
+                  <option value="Helvetica, sans-serif">Helvetica</option>
+                  <option value="Georgia, serif">Georgia</option>
+                  <option value="'Courier New', monospace">Courier New</option>
+                  <option value="Verdana, sans-serif">Verdana</option>
+                </select>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Font style:</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-font-size" value="12" min="5" max="60" step="1" style="width:52px" />
+                <input type="color" id="opt-font-color" value="#111827" />
+                <button class="mini-toggle" id="opt-font-bold" title="Bold">B</button>
+                <button class="mini-toggle" id="opt-font-italic" title="Italic"><i>I</i></button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Position:</span>
+              <div class="seg-group" data-seg="labelPos">
+                <button class="seg-btn" data-val="aligned">Aligned</button>
+                <button class="seg-btn active" data-val="tips">At tips</button>
+              </div>
+            </div>
+            <div class="ctrl-row mode-not-unrooted" style="display:none">
+              <span class="ctrl-label">Alignment:</span>
+              <div class="seg-group" data-seg="labelAlign">
+                <button class="seg-btn active" data-val="left">Left</button>
+                <button class="seg-btn" data-val="right">Right</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Rotation:</span>
+              <div class="seg-group" data-seg="labelRotation">
+                <button class="seg-btn active" data-val="true">On</button>
+                <button class="seg-btn" data-val="false">Off</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Shift (px):</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-label-shift" value="6" min="-40" max="120" step="1" />
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="sec-title">Branch options</div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Line style:</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-branch-width" value="1.2" min="0.3" max="10" step="0.2" style="width:54px" />
+                <input type="color" id="opt-branch-color" value="#374151" />
+                <div class="seg-group" data-seg="branchStyle" style="max-width:104px">
+                  <button class="seg-btn active" data-val="square">Square</button>
+                  <button class="seg-btn" data-val="curved">Curved</button>
+                </div>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Color gradient:</span>
+              <div class="seg-group" data-seg="branchGradient">
+                <button class="seg-btn" data-val="true">On</button>
+                <button class="seg-btn active" data-val="false">Off</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Dashed lines:</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-dash-width" value="0.6" min="0.2" max="4" step="0.2" style="width:50px" />
+                <input type="color" id="opt-dash-color" value="#9ca3af" />
+                <div class="seg-group" data-seg="dashStyle" style="max-width:96px">
+                  <button class="seg-btn active" data-val="dashed">&hellip;</button>
+                  <button class="seg-btn" data-val="solid">&mdash;</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================== ADVANCED TAB ===================== -->
+        <div class="tab-pane" id="tab-advanced">
+          <div class="ctrl-section">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Scaling factors:</span>
+              <div class="ctrl-right">
+                <span style="font-size:10.5px;color:#64748b">H:</span>
+                <input type="number" id="opt-scale-x" value="1" min="0.2" max="5" step="0.1" style="width:54px" />
+                <span style="font-size:10.5px;color:#64748b">V:</span>
+                <input type="number" id="opt-scale-y" value="1" min="0.2" max="5" step="0.1" style="width:54px" />
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Leaf sorting:</span>
+              <div class="seg-group" data-seg="leafSort">
+                <button class="seg-btn active" data-val="default">Default</button>
+                <button class="seg-btn" data-val="none">None</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Invert sort order:</span>
+              <div class="seg-group" data-seg="invertSort">
+                <button class="seg-btn" data-val="true">Yes</button>
+                <button class="seg-btn active" data-val="false">No</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="sec-title">Branch metadata display</div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Node IDs:</span>
+              <div class="seg-group" data-seg="showNodeIds">
+                <button class="seg-btn" data-val="true">Display</button>
+                <button class="seg-btn active" data-val="false">Hide</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Branch lengths:</span>
+              <div class="seg-group" data-seg="showBranchLengths">
+                <button class="seg-btn" data-val="true">Display</button>
+                <button class="seg-btn active" data-val="false">Hide</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Bootstraps:</span>
+              <div class="seg-group" data-seg="showBootstraps">
+                <button class="seg-btn" data-val="true">Display</button>
+                <button class="seg-btn active" data-val="false">Hide</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Bootstrap style:</span>
+              <div class="seg-group" data-seg="bootstrapStyle">
+                <button class="seg-btn active" data-val="text">Text</button>
+                <button class="seg-btn" data-val="circle">Circles</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Range metadata:</span>
+              <div class="seg-group" data-seg="showRanges">
+                <button class="seg-btn active" data-val="true">Display</button>
+                <button class="seg-btn" data-val="false">Hide</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="sec-title">Tree scales</div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Internal tree scale:</span>
+              <div class="seg-group" data-seg="showInternalScale">
+                <button class="seg-btn" data-val="true">Display</button>
+                <button class="seg-btn active" data-val="false">Hide</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Tree scale box:</span>
+              <div class="seg-group" data-seg="showScaleBox">
+                <button class="seg-btn active" data-val="true">Display</button>
+                <button class="seg-btn" data-val="false">Hide</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Scale label / size:</span>
+              <div class="ctrl-right">
+                <input type="text" id="opt-scale-text" value="Tree scale:" style="width:92px" />
+                <input type="number" id="opt-scale-font" value="12" min="8" max="28" style="width:48px" />
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Line / Fixed val:</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-scale-width" value="1.5" min="0.5" max="6" step="0.5" style="width:46px" />
+                <input type="color" id="opt-scale-color" value="#374151" />
+                <input type="number" id="opt-scale-fixed" value="0" min="0" step="0.1" style="width:52px" title="0 = Auto" />
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="sec-title">Node options &amp; Collapsed clades</div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Leaf node symbols:</span>
+              <div class="seg-group" data-seg="showLeafSymbols">
+                <button class="seg-btn" data-val="true">Display</button>
+                <button class="seg-btn active" data-val="false">Hide</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Internal node symbols:</span>
+              <div class="seg-group" data-seg="showInternalSymbols">
+                <button class="seg-btn" data-val="true">Display</button>
+                <button class="seg-btn active" data-val="false">Hide</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Collapsed clades:</span>
+              <div class="seg-group" data-seg="collapsedShape">
+                <button class="seg-btn active" data-val="triangle">Triangle</button>
+                <button class="seg-btn" data-val="iso">Iso. Tri</button>
+                <button class="seg-btn" data-val="circle">Circle</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Fill color / Opacity:</span>
+              <div class="ctrl-right">
+                <input type="color" id="opt-collapsed-color" value="#6b7280" />
+                <input type="range" id="opt-collapsed-opacity" min="0.15" max="1" step="0.05" value="0.78" style="width:82px" />
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Arc/vert. spacing (leaves):</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-collapsed-spacing" value="2" min="1" max="12" step="0.5" />
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Label font factor (x):</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-collapsed-font-factor" value="1.2" min="0.5" max="3" step="0.1" />
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Collapsed shape size (px):</span>
+              <div class="ctrl-right">
+                <input type="number" id="opt-collapsed-size" value="34" min="12" max="140" step="2" />
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Un-collapse all:</span>
+              <div class="ctrl-right">
+                <button class="action-btn" id="btn-uncollapse-all" style="width:100%">Un-collapse all clades</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="sec-title">Auto collapse clades</div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">avg.BRL &lt;</span>
+              <div class="ctrl-right">
+                <input type="number" id="auto-col-brl" value="0.25" min="0" step="0.05" style="width:68px" />
+                <button class="action-btn" id="btn-col-brl">Collapse</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">bootstrap &lt;</span>
+              <div class="ctrl-right">
+                <input type="number" id="auto-col-bs" value="75" min="0" max="100" step="5" style="width:68px" />
+                <button class="action-btn" id="btn-col-bs">Collapse</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">text match:</span>
+              <div class="ctrl-right">
+                <input type="text" id="auto-col-text" placeholder="e.g. A0A523" style="width:94px" />
+                <button class="action-btn" id="btn-col-text">Collapse</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Delete bootstrap &lt;</span>
+              <div class="ctrl-right">
+                <input type="number" id="auto-del-bs" value="0" min="0" max="100" step="5" style="width:68px" />
+                <button class="action-btn danger" id="btn-del-bs">Delete</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-section">
+            <div class="sec-title">Other functions</div>
+            <div class="ctrl-row">
+              <button class="action-btn" id="btn-bulk-labels" style="flex:1">Bulk edit labels</button>
+              <button class="action-btn" id="btn-midpoint-root" style="flex:1">Midpoint root</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================== DATASETS TAB ===================== -->
+        <div class="tab-pane" id="tab-datasets">
+          <div class="ctrl-row" style="margin-bottom:8px">
+            <button class="action-btn" id="btn-load-demo-ds" style="flex:1">Load Demo Datasets</button>
+            <button class="action-btn" id="btn-clear-ds" style="flex:1">Clear All</button>
+          </div>
+
+          <div class="ds-card">
+            <div class="ctrl-row">
+              <label style="font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer">
+                <input type="checkbox" id="ds-ranges-on" checked /> Clade Ranges
+              </label>
+              <button class="action-btn" id="btn-apply-ranges">Apply</button>
+            </div>
+            <div style="font-size:10px;color:#64748b">Format: <code>LeafOrNodeID, #Color, Label</code></div>
+            <textarea id="ds-ranges-text" placeholder="A0A832IT71, #dbeafe, Clade A"></textarea>
+          </div>
+
+          <div class="ds-card">
+            <div class="ctrl-row">
+              <label style="font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer">
+                <input type="checkbox" id="ds-strip-on" /> Color Strip Track
+              </label>
+              <div style="display:flex;align-items:center;gap:4px">
+                <span style="font-size:10px;color:#64748b">W:</span>
+                <input type="number" id="ds-strip-width" value="14" min="6" max="40" style="width:44px" />
+                <button class="action-btn" id="btn-apply-strip">Apply</button>
+              </div>
+            </div>
+            <div style="font-size:10px;color:#64748b">Format: <code>LeafID, #Color, GroupLabel</code></div>
+            <textarea id="ds-strip-text" placeholder="A0A832IT71, #ef4444, Group 1"></textarea>
+          </div>
+
+          <div class="ds-card">
+            <div class="ctrl-row">
+              <label style="font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer">
+                <input type="checkbox" id="ds-bar-on" /> Simple Bar Chart
+              </label>
+              <div style="display:flex;align-items:center;gap:4px">
+                <span style="font-size:10px;color:#64748b">MaxW:</span>
+                <input type="number" id="ds-bar-width" value="60" min="20" max="180" style="width:48px" />
+                <button class="action-btn" id="btn-apply-bar">Apply</button>
+              </div>
+            </div>
+            <div style="font-size:10px;color:#64748b">Format: <code>LeafID, NumericValue, #OptionalColor</code></div>
+            <textarea id="ds-bar-text" placeholder="A0A832IT71, 42.5, #3b82f6"></textarea>
+          </div>
+        </div>
+
+        <!-- ===================== EXPORT TAB ===================== -->
+        <div class="tab-pane" id="tab-export">
+          <div class="ctrl-section">
+            <div class="ctrl-row">
+              <span class="ctrl-label">Format:</span>
+              <div class="ctrl-right">
+                <select id="exp-format" style="width:100%">
+                  <option value="svg">SVG: Scalable Vector Graphics</option>
+                  <option value="png">PNG: High-Res Image (3x)</option>
+                  <option value="nwk">Newick: Tree File (.nwk)</option>
+                </select>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Export area:</span>
+              <div class="seg-group" data-seg="exportArea">
+                <button class="seg-btn" data-val="screen">Screen</button>
+                <button class="seg-btn active" data-val="full">Full image</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">File name:</span>
+              <div class="ctrl-right">
+                <input type="text" id="exp-filename" placeholder="optional (e.g. my_tree)" style="width:100%" />
+              </div>
+            </div>
+            <div class="ctrl-row" style="margin-top:12px">
+              <button class="action-btn green" id="btn-do-export" style="width:100%">&#128229; Export</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STICKY PANEL FOOTER -->
+      <div class="panel-footer">
+        <button class="footer-btn" id="btn-views" title="Save or restore current view settings">&#128190; Save View</button>
+        <button class="footer-btn" id="btn-undo" disabled>&#8630; Undo</button>
+        <button class="footer-btn reset" id="btn-reset">&#128465; Reset tree</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- =========================================================================
+       FLOATING NODE ACTION POPUP
+       ========================================================================= -->
+  <div id="nodeContextMenu">
+    <div class="ncm-head">
+      <span class="ncm-title" id="ncm-title">Node</span>
+      <button class="ncm-close" id="ncm-close">&times;</button>
+    </div>
+    <div class="ncm-meta" id="ncm-meta"></div>
+    <div class="ncm-body">
+      <button class="ncm-btn primary" id="ncm-collapse-btn">Collapse clade</button>
+      <button class="ncm-btn" id="ncm-rename-btn">&#9998; Rename / Set Clade Label</button>
+      <div class="ncm-sep"></div>
+      <div style="font-size:10.5px;color:#64748b;padding:0 6px">Color Branch / Clade:</div>
+      <div class="swatch-row" id="ncm-swatches">
+        <div class="swatch" style="background:#ef4444" data-color="#ef4444"></div>
+        <div class="swatch" style="background:#f59e0b" data-color="#f59e0b"></div>
+        <div class="swatch" style="background:#10b981" data-color="#10b981"></div>
+        <div class="swatch" style="background:#2563eb" data-color="#2563eb"></div>
+        <div class="swatch" style="background:#8b5cf6" data-color="#8b5cf6"></div>
+        <div class="swatch" style="background:#374151" data-color="#374151"></div>
+        <input type="color" id="ncm-color-picker" value="#2563eb" style="width:24px;height:20px" />
+      </div>
+      <div style="display:flex;gap:4px;padding:0 4px">
+        <button class="action-btn" id="ncm-color-branch-btn" style="flex:1;font-size:10.5px">Color Branch</button>
+        <button class="action-btn" id="ncm-color-clade-btn" style="flex:1;font-size:10.5px">Color Clade</button>
+      </div>
+      <div class="ncm-sep"></div>
+      <button class="ncm-btn" id="ncm-range-btn">&#127912; Add Clade Range Highlight</button>
+      <button class="ncm-btn" id="ncm-swap-btn">&#8645; Swap Children</button>
+      <button class="ncm-btn" id="ncm-reroot-btn">&#127793; Reroot at Node</button>
+      <div class="ncm-sep"></div>
+      <button class="ncm-btn" id="ncm-extract-leaves-btn">&#128203; Extract Names</button>
+      <button class="ncm-btn" id="ncm-copy-nwk-btn">&#127795; Copy Subtree Newick</button>
+      <div class="ncm-sep"></div>
+      <button class="ncm-btn danger" id="ncm-delete-btn">&#128465; Delete Node / Clade</button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       NODE INFORMATION HOVER TOOLTIP
+       ========================================================================= -->
+  <div id="node-tooltip">
+    <div class="nt-head">Node information</div>
+    <div class="nt-body">
+      <div class="nt-title" id="nt-title"></div>
+      <div class="nt-row" id="nt-bl-row"><b>Branch length:</b> <span id="nt-bl"></span></div>
+      <div class="nt-row" id="nt-bs-row"><b>Bootstrap:</b> <span id="nt-bs"></span></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODALS (Paste Newick, Rename Node, Bulk Edit Labels)
+       ========================================================================= -->
+  <div class="modal-backdrop" id="modal-paste">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>Paste Newick Tree</span>
+        <button class="ncm-close" data-close-modal="modal-paste">&times;</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="paste-nwk-textarea" placeholder="((A:0.1,B:0.2)95:0.3,(C:0.15,D:0.25)88:0.2);"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="action-btn" data-close-modal="modal-paste">Cancel</button>
+        <button class="action-btn green" id="btn-confirm-paste" style="padding:5px 14px;font-size:12px">Load Tree</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-rename">
+    <div class="modal-box" style="width:360px">
+      <div class="modal-head">
+        <span>Rename / Set Clade Label</span>
+        <button class="ncm-close" data-close-modal="modal-rename">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label style="display:block;margin-bottom:6px;font-weight:600">New Label:</label>
+        <input type="text" id="rename-input" style="width:100%;padding:6px 8px" />
+      </div>
+      <div class="modal-foot">
+        <button class="action-btn" data-close-modal="modal-rename">Cancel</button>
+        <button class="action-btn green" id="btn-confirm-rename" style="padding:5px 14px;font-size:12px">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-bulk">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>Bulk Edit Leaf Labels (OldName, NewName)</span>
+        <button class="ncm-close" data-close-modal="modal-bulk">&times;</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="bulk-labels-textarea"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="action-btn" data-close-modal="modal-bulk">Cancel</button>
+        <button class="action-btn green" id="btn-confirm-bulk" style="padding:5px 14px;font-size:12px">Apply Labels</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-extract">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="extract-modal-title">Extracted Leaf Names</span>
+        <button class="ncm-close" data-close-modal="modal-extract">&times;</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="extract-leaves-textarea" readonly></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="action-btn" data-close-modal="modal-extract">Close</button>
+        <button class="action-btn" id="btn-download-leaves">Download .txt</button>
+        <button class="action-btn green" id="btn-copy-leaves" style="padding:5px 14px;font-size:12px">Copy All</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    /* =========================================================================
+       1. SAMPLE NEWICK TREES
+       ========================================================================= */
+    const UNIPROT_NEWICK = `(((((A0A832IT71:0.22,(A0A8W8K509:0.18,A0A8T6YJ46:0.16)84:0.09)91:0.14,(A0A8J1TW21:0.19,A0AAP2RD41:0.21)78:0.11)59:0.38,(((A0A7K4GLY6:0.17,A0A842VFP1:0.19)88:0.12,A0A524FAJ8:0.26)93:0.15,((A0A8T5RGU1:0.15,A0A8T5S5W6:0.14)95:0.08,A0A842T1K3:0.19)82:0.11)76:0.22)67:0.18,((A0A842TC44:0.31,A0A8T5R954:0.28)89:0.17,(((A0A0P9EFV1:0.21,A0A846PD32:0.19)94:0.14,A0A497FN78:0.29)81:0.16,(A0A7J4AZ56:0.34,A0A1I5IF520:0.25)72:0.18)86:0.21)64:0.15)55:0.12,((((A0A0S8HU78:0.48,A0A7J3I2W9:0.23)79:0.14,(A0A7J3I165:0.21,A0A0P9FTE2:0.24)92:0.12)85:0.19,((A0A523ALJ9:0.18,A0A523AUR9:0.16)97:0.11,(A0A523ASW1:0.19,A0A523AWC1:0.17)91:0.10)88:0.18)74:0.16,(((A0A1F8YAE9:0.26,A0A1F8X7K2:0.22)83:0.14,(A0A20KU75:0.28,A0A20KTZ9:0.31)90:0.15)87:0.17,((A0A524G7L4:0.24,A0A3L6JCV3:0.21)94:0.13,(A0A1V6GTB7:0.36,A0A9KYZ0:0.25)80:0.16)77:0.19)82:0.14)68:0.11);`;
+
+    const VERTEBRATE_NEWICK = `(((((Homo_sapiens:0.08,Pan_troglodytes:0.07)99:0.09,(Macaca_mulatta:0.13,Callithrix_jacchus:0.15)94:0.08)97:0.11,((Mus_musculus:0.14,Rattus_norvegicus:0.12)98:0.10,(Oryctolagus_cuniculus:0.19,Cavia_porcellus:0.21)86:0.09)91:0.12)95:0.14,(((Canis_lupus:0.15,Felis_catus:0.14)96:0.11,(Bos_taurus:0.18,Sus_scrofa:0.17)92:0.10)93:0.13,(Equus_caballus:0.20,Loxodonta_africana:0.24)82:0.12)90:0.15)98:0.20,((((Gallus_gallus:0.19,Taeniopygia_guttata:0.21)96:0.15,(Anolis_carolinensis:0.26,Alligator_mississippiensis:0.23)89:0.14)94:0.18,(Xenopus_tropicalis:0.32,Ambystoma_mexicanum:0.30)87:0.19)92:0.17,((Danio_rerio:0.25,Takifugu_rubripes:0.24)95:0.18,(Latimeria_chalumnae:0.29,Callorhinchus_milii:0.35)84:0.21)91:0.16)96:0.22);`;
+
+    /* =========================================================================
+       2. APPLICATION STATE
+       ========================================================================= */
+    const state = {
+      rawNewick: UNIPROT_NEWICK,
+      tree: null,
+      undoStack: [],
+      quickCollapseMode: false,
+
+      // View transform
+      panX: 0,
+      panY: 0,
+      zoom: 1,
+
+      // Basic options
+      mode: 'unrooted', // 'circular' | 'rectangular' | 'unrooted'
+      rotation: 0,
+      arc: 350,
+      daylightIter: 0,
+      useBranchLengths: true,
+      invertTree: false,
+      slanted: false,
+
+      // Label options
+      showLabels: true,
+      fontFamily: 'Arial, sans-serif',
+      fontSize: 12,
+      fontColor: '#111827',
+      fontBold: false,
+      fontItalic: false,
+      labelPos: 'tips', // 'aligned' | 'tips'
+      labelAlign: 'left', // 'left' | 'right'
+      labelRotation: true,
+      labelShift: 6,
+
+      // Branch options
+      branchWidth: 1.2,
+      branchColor: '#374151',
+      branchStyle: 'square', // 'square' | 'curved'
+      branchGradient: false,
+      dashWidth: 0.6,
+      dashColor: '#9ca3af',
+      dashStyle: 'dashed', // 'dashed' | 'solid'
+
+      // Advanced options
+      scaleX: 1,
+      scaleY: 1,
+      leafSort: 'default', // 'default' | 'none'
+      invertSort: false,
+      showNodeIds: false,
+      showBranchLengths: false,
+      showBootstraps: false,
+      bootstrapStyle: 'text', // 'text' | 'circle'
+      showRanges: true,
+      showInternalScale: false,
+      showScaleBox: true,
+      scaleText: 'Tree scale:',
+      scaleFont: 12,
+      scaleWidth: 1.5,
+      scaleColor: '#374151',
+      scaleFixed: 0,
+
+      // Node & Collapsed options
+      showLeafSymbols: false,
+      showInternalSymbols: false,
+      collapsedShape: 'triangle', // 'triangle' | 'iso' | 'circle'
+      collapsedColor: '#6b7280',
+      collapsedOpacity: 0.78,
+      collapsedSpacing: 2,
+      collapsedFontFactor: 1.2,
+      collapsedSize: 34,
+
+      // Search & Datasets
+      searchQuery: '',
+      ranges: [], // [{ target, color, label }]
+      colorStrip: { enabled: false, width: 14, data: new Map(), legend: [] },
+      barChart: { enabled: false, maxWidth: 60, data: new Map() },
+
+      // Export
+      exportArea: 'full', // 'screen' | 'full'
+
+      // Legend drag offset
+      legendX: 18,
+      legendY: 18
+    };
+
+    let activeMenuNodeId = null;
+	let renameTargetNodeId = null;
+    let lastLayout = null;
+    let nodeCounter = 0;
+	let searchMatchedNodes = [];
+	
+    /* =========================================================================
+       3. NEWICK PARSER & SERIALIZER
+       ========================================================================= */
+    function parseNewick(str) {
+      nodeCounter = 0;
+      const clean = str.trim().replace(/\s+/g, ' ');
+      let i = 0;
+
+      function createNode(parent = null) {
+        return {
+          id: 'n_' + (nodeCounter++),
+          name: '',
+          length: null,
+          bootstrap: null,
+          children: [],
+          parent,
+          collapsed: false,
+          collapsedLabel: '',
+          branchColor: null,
+          labelColor: null
+        };
+      }
+
+      function skipWS() {
+        while (i < clean.length && /\s/.test(clean[i])) i++;
+      }
+
+      function readQuoted() {
+        const quote = clean[i++];
+        let out = '';
+        while (i < clean.length && clean[i] !== quote) {
+          out += clean[i++];
+        }
+        if (clean[i] === quote) i++;
+        return out;
+      }
+
+      function readToken() {
+        skipWS();
+        if (clean[i] === "'" || clean[i] === '"') return readQuoted();
+        let out = '';
+        while (i < clean.length && !/[,():;\[\]]/.test(clean[i])) {
+          out += clean[i++];
+        }
+        return out.trim();
+      }
+
+      function skipComment() {
+        if (clean[i] === '[') {
+          while (i < clean.length && clean[i] !== ']') i++;
+          if (clean[i] === ']') i++;
+        }
+      }
+
+      function parseSubtree(parent) {
+        skipWS();
+        skipComment();
+        const node = createNode(parent);
+
+        if (clean[i] === '(') {
+          i++; // '('
+          while (true) {
+            node.children.push(parseSubtree(node));
+            skipWS();
+            skipComment();
+            if (clean[i] === ',') {
+              i++;
+            } else if (clean[i] === ')') {
+              i++;
+              break;
+            } else {
+              break;
+            }
+          }
+        }
+
+        skipWS();
+        skipComment();
+        const label = readToken();
+        if (label) {
+          if (node.children.length > 0 && /^-?\d+(\.\d+)?$/.test(label)) {
+            node.bootstrap = parseFloat(label);
+          } else {
+            node.name = label;
+          }
+        }
+
+        skipWS();
+        skipComment();
+        if (clean[i] === ':') {
+          i++;
+          const lenStr = readToken();
+          const num = parseFloat(lenStr);
+          if (!isNaN(num)) node.length = Math.max(0, num);
+        }
+
+        skipWS();
+        skipComment();
+        return node;
+      }
+
+      const root = parseSubtree(null);
+      return root;
+    }
+
+    function serializeNewick(node) {
+      let s = '';
+      if (node.children && node.children.length > 0) {
+        s += '(' + node.children.map(serializeNewick).join(',') + ')';
+        if (node.bootstrap !== null && node.bootstrap !== undefined) {
+          s += node.bootstrap;
+        } else if (node.name) {
+          s += node.name;
+        }
+      } else {
+        s += node.name || node.id;
+      }
+      if (node.length !== null && node.length !== undefined) {
+        s += ':' + Number(node.length.toFixed(6));
+      }
+      return s;
+    }
+
+    /* =========================================================================
+       4. TREE UTILITIES & UNDO STACK
+       ========================================================================= */
+    function findNodeById(root, id) {
+      if (!root) return null;
+      if (root.id === id) return root;
+      for (const c of root.children) {
+        const found = findNodeById(c, id);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function cloneTree(node, parent = null) {
+      const copy = {
+        id: node.id,
+        name: node.name,
+        length: node.length,
+        bootstrap: node.bootstrap,
+        children: [],
+        parent,
+        collapsed: node.collapsed,
+        collapsedLabel: node.collapsedLabel,
+        branchColor: node.branchColor,
+        labelColor: node.labelColor
+      };
+      copy.children = node.children.map(c => cloneTree(c, copy));
+      return copy;
+    }
+
+    function pushUndo() {
+      if (!state.tree) return;
+      state.undoStack.push(cloneTree(state.tree));
+      if (state.undoStack.length > 40) state.undoStack.shift();
+      document.getElementById('btn-undo').disabled = state.undoStack.length === 0;
+    }
+
+    function performUndo() {
+      if (state.undoStack.length === 0) return;
+      state.tree = state.undoStack.pop();
+      document.getElementById('btn-undo').disabled = state.undoStack.length === 0;
+      closeNodeMenu();
+      renderTree();
+      showToast('Undid last action');
+    }
+
+    function computeSubtreeStats(node, depth = 0) {
+      node.depth = depth;
+      if (node.children.length === 0) {
+        node.leafCount = 1;
+        node.minTipDepth = depth;
+        node.maxTipDepth = depth;
+        node.avgBrl = node.length || 0;
+        return;
+      }
+      let leaves = 0, minD = Infinity, maxD = -Infinity, sumBrl = 0, countBrl = 0;
+      for (const c of node.children) {
+        const step = state.useBranchLengths ? (c.length !== null ? c.length : 0.1) : 1;
+        computeSubtreeStats(c, depth + step);
+        leaves += c.leafCount;
+        if (c.minTipDepth < minD) minD = c.minTipDepth;
+        if (c.maxTipDepth > maxD) maxD = c.maxTipDepth;
+        sumBrl += (c.length || 0) + c.avgBrl;
+        countBrl += 1;
+      }
+      node.leafCount = leaves;
+      node.minTipDepth = minD;
+      node.maxTipDepth = maxD;
+      node.avgBrl = countBrl ? sumBrl / countBrl : 0;
+    }
+
+    function getOrderedChildren(node) {
+      if (state.leafSort === 'none') {
+        return state.invertSort ? [...node.children].reverse() : node.children;
+      }
+      const sorted = [...node.children].sort((a, b) => a.leafCount - b.leafCount);
+      return state.invertSort ? sorted.reverse() : sorted;
+    }
+
+    function getAllLeaves(node, out = []) {
+      if (node.children.length === 0) {
+        out.push(node);
+      } else {
+        for (const c of node.children) getAllLeaves(c, out);
+      }
+      return out;
+    }
+
+    /* =========================================================================
+       5. LAYOUT ENGINE (RECTANGULAR, CIRCULAR, UNROOTED)
+       ========================================================================= */
+    function computeLayout(root) {
+      computeSubtreeStats(root, 0);
+      const maxDepth = Math.max(root.maxTipDepth || 1, 1e-4);
+
+      // Count visible slots
+      let totalSlots = 0;
+      (function countSlots(n) {
+        if (n.children.length === 0) {
+          totalSlots += 1;
+        } else if (n.collapsed) {
+          totalSlots += Math.max(1, state.collapsedSpacing);
+        } else {
+          for (const c of getOrderedChildren(n)) countSlots(c);
+        }
+      })(root);
+      totalSlots = Math.max(totalSlots, 1);
+
+      /* ---------- RECTANGULAR LAYOUT ---------- */
+      if (state.mode === 'rectangular') {
+        const treeW = 480 * state.scaleX;
+        const rowH = 22 * state.scaleY;
+        const treeH = totalSlots * rowH;
+        const pxPerUnit = treeW / maxDepth;
+
+        let cursor = 0;
+        (function assignRect(n) {
+          const xRaw = n.depth * pxPerUnit;
+          n.x = state.invertTree ? (treeW - xRaw) : xRaw;
+          n.angle = state.invertTree ? 180 : 0;
+          n.angleRad = (n.angle * Math.PI) / 180;
+
+          if (n.children.length === 0) {
+            n.y = (cursor + 0.5) * rowH - treeH / 2;
+            n.slotSpan = 1;
+            cursor += 1;
+          } else if (n.collapsed) {
+            const span = Math.max(1, state.collapsedSpacing);
+            n.y = (cursor + span / 2) * rowH - treeH / 2;
+            n.slotSpan = span;
+            cursor += span;
+          } else {
+            const kids = getOrderedChildren(n);
+            kids.forEach(assignRect);
+            n.y = (kids[0].y + kids[kids.length - 1].y) / 2;
+            n.slotSpan = kids.reduce((s, c) => s + c.slotSpan, 0);
+          }
+        })(root);
+
+        return { mode: 'rectangular', width: treeW, height: treeH, rowH, maxDepth, pxPerUnit, totalSlots };
+      }
+
+      /* ---------- CIRCULAR LAYOUT ---------- */
+      if (state.mode === 'circular') {
+        const radius = 290 * state.scaleX;
+        const pxPerUnit = radius / maxDepth;
+        const arcRad = (Math.min(360, Math.max(10, state.arc)) * Math.PI) / 180;
+        const startRad = (state.rotation * Math.PI) / 180;
+
+        let cursor = 0;
+        (function assignCirc(n) {
+          const rRaw = n.depth * pxPerUnit;
+          n.radius = state.invertTree ? (radius - rRaw) : rRaw;
+
+          if (n.children.length === 0) {
+            const frac = (cursor + 0.5) / totalSlots;
+            n.angleRad = startRad + frac * arcRad;
+            n.sectorStart = startRad + (cursor / totalSlots) * arcRad;
+            n.sectorEnd = startRad + ((cursor + 1) / totalSlots) * arcRad;
+            cursor += 1;
+          } else if (n.collapsed) {
+            const span = Math.max(1, state.collapsedSpacing);
+            n.sectorStart = startRad + (cursor / totalSlots) * arcRad;
+            n.sectorEnd = startRad + ((cursor + span) / totalSlots) * arcRad;
+            n.angleRad = (n.sectorStart + n.sectorEnd) / 2;
+            cursor += span;
+          } else {
+            const kids = getOrderedChildren(n);
+            kids.forEach(assignCirc);
+            n.angleRad = (kids[0].angleRad + kids[kids.length - 1].angleRad) / 2;
+            n.sectorStart = kids[0].sectorStart;
+            n.sectorEnd = kids[kids.length - 1].sectorEnd;
+          }
+
+          n.angle = (n.angleRad * 180) / Math.PI;
+          n.x = Math.cos(n.angleRad) * n.radius;
+          n.y = Math.sin(n.angleRad) * n.radius;
+        })(root);
+
+        return { mode: 'circular', radius, maxDepth, pxPerUnit, totalSlots, arcRad, startRad };
+      }
+
+      /* ---------- UNROOTED LAYOUT: FELSENSTEIN EQUAL-ANGLE + EQUAL-DAYLIGHT ---------- */
+      const baseRadius = 300 * state.scaleX;
+      const pxPerUnit = baseRadius / maxDepth;
+
+      function wrapToPi(a) {
+        while (a > Math.PI) a -= 2 * Math.PI;
+        while (a <= -Math.PI) a += 2 * Math.PI;
+        return a;
+      }
+
+      function getBranchLenPx(n) {
+        if (n === root) return 0;
+        if (!state.useBranchLengths) return pxPerUnit;
+        const raw = (n.length !== null && n.length !== undefined) ? n.length : 0.1;
+        // Safe minimum display length for zero-length internal branches so bifurcations remain clickable
+        const minDisplay = (n.children.length > 0 && raw === 0) ? 6 : 0;
+        return Math.max(minDisplay, raw * pxPerUnit);
+      }
+
+      function computeWeights(n) {
+        if (n.children.length === 0) {
+          n.weight = 1;
+        } else if (n.collapsed) {
+          n.weight = Math.max(1.5, state.collapsedSpacing);
+        } else {
+          n.weight = getOrderedChildren(n).reduce((s, c) => s + computeWeights(c), 0);
+        }
+        return n.weight;
+      }
+      computeWeights(root);
+
+      const startRad = (state.rotation * Math.PI) / 180;
+      root.x = 0;
+      root.y = 0;
+      root.sectorStart = startRad;
+      root.sectorEnd = startRad + Math.PI * 2;
+      root.angleRad = startRad;
+      root.angle = state.rotation;
+
+      function equalAngle(u, a0, a1) {
+        if (u.collapsed || u.children.length === 0) return;
+        const kids = getOrderedChildren(u);
+        const totalW = kids.reduce((s, c) => s + c.weight, 0) || 1;
+        let curA = a0;
+        for (const c of kids) {
+          const span = (a1 - a0) * (c.weight / totalW);
+          const midA = curA + span / 2;
+          const blPx = getBranchLenPx(c);
+          c.x = u.x + Math.cos(midA) * blPx;
+          c.y = u.y + Math.sin(midA) * blPx;
+          c.sectorStart = curA;
+          c.sectorEnd = curA + span;
+          c.angleRad = midA;
+          c.angle = (midA * 180) / Math.PI;
+          equalAngle(c, curA, curA + span);
+          curA += span;
+        }
+      }
+      equalAngle(root, startRad, startRad + Math.PI * 2);
+
+      // Helper for unrooted collapsed triangle corners
+      function getUnrootedCollapsedCorners(c) {
+        const a = c.angleRad;
+        const sectorSpan = Math.max(0.08, (c.sectorEnd - c.sectorStart) || 0.3);
+        const halfAng = Math.min(Math.PI / 5, Math.max(0.07, Math.min(sectorSpan * 0.45, state.collapsedSize / 150)));
+        const dMax = state.useBranchLengths
+          ? Math.max(24, (c.maxTipDepth - c.depth) * pxPerUnit)
+          : Math.max(24, state.collapsedSize);
+        const dMin = state.useBranchLengths
+          ? Math.max(14, (c.minTipDepth - c.depth) * pxPerUnit)
+          : Math.max(14, state.collapsedSize * 0.65);
+        const dAvg = state.useBranchLengths
+          ? Math.max(20, ((c.maxTipDepth + c.minTipDepth) * 0.5 - c.depth) * pxPerUnit)
+          : Math.max(20, state.collapsedSize);
+        const d1 = state.collapsedShape === 'iso' ? dAvg : dMax;
+        const d2 = state.collapsedShape === 'iso' ? dAvg : dMin;
+        return [
+          { x: c.x + Math.cos(a - halfAng) * d1, y: c.y + Math.sin(a - halfAng) * d1 },
+          { x: c.x + Math.cos(a + halfAng) * d2, y: c.y + Math.sin(a + halfAng) * d2 }
+        ];
+      }
+
+      // Safe Equal-Daylight optimization when iterations > 0
+      const iters = Math.max(0, Math.min(10, state.daylightIter));
+      if (iters > 0) {
+        const visibleNodes = [];
+        const adj = new Map();
+        (function collect(n) {
+          visibleNodes.push(n);
+          adj.set(n, []);
+          if (!n.collapsed) getOrderedChildren(n).forEach(collect);
+        })(root);
+
+        for (const n of visibleNodes) {
+          if (n.parent && adj.has(n.parent)) {
+            adj.get(n).push(n.parent);
+            adj.get(n.parent).push(n);
+          }
+        }
+
+        const pivots = visibleNodes.filter(n => adj.get(n).length >= 3);
+
+        function getComponent(start, exclude) {
+          const comp = [];
+          const visited = new Set([exclude, start]);
+          const q = [start];
+          while (q.length) {
+            const u = q.shift();
+            comp.push(u);
+            for (const nb of adj.get(u)) {
+              if (!visited.has(nb)) {
+                visited.add(nb);
+                q.push(nb);
+              }
+            }
+          }
+          return comp;
+        }
+
+        function rotateComponent(nodes, cx, cy, delta) {
+          const cos = Math.cos(delta), sin = Math.sin(delta);
+          for (const v of nodes) {
+            const dx = v.x - cx, dy = v.y - cy;
+            v.x = cx + dx * cos - dy * sin;
+            v.y = cy + dx * sin + dy * cos;
+            v.angleRad = wrapToPi(v.angleRad + delta);
+          }
+        }
+
+        for (let it = 0; it < iters; it++) {
+          for (const p of pivots) {
+            const neighbors = adj.get(p);
+            const comps = neighbors.map(nb => {
+              const nodes = getComponent(nb, p);
+              const dx0 = nb.x - p.x, dy0 = nb.y - p.y;
+              const baseAngle = (dx0 * dx0 + dy0 * dy0 > 1e-9) ? Math.atan2(dy0, dx0) : nb.angleRad;
+              let minRel = 0, maxRel = 0;
+              for (const v of nodes) {
+                const dx = v.x - p.x, dy = v.y - p.y;
+                if (dx * dx + dy * dy > 1e-9) {
+                  const rel = wrapToPi(Math.atan2(dy, dx) - baseAngle);
+                  if (rel < minRel) minRel = rel;
+                  if (rel > maxRel) maxRel = rel;
+                }
+                if (v.collapsed && v.children.length > 0) {
+                  for (const pt of getUnrootedCollapsedCorners(v)) {
+                    const cdx = pt.x - p.x, cdy = pt.y - p.y;
+                    if (cdx * cdx + cdy * cdy > 1e-9) {
+                      const rel = wrapToPi(Math.atan2(cdy, cdx) - baseAngle);
+                      if (rel < minRel) minRel = rel;
+                      if (rel > maxRel) maxRel = rel;
+                    }
+                  }
+                }
+              }
+              return { nb, nodes, baseAngle, minRel, maxRel, span: maxRel - minRel };
+            });
+
+            comps.sort((a, b) => a.baseAngle - b.baseAngle);
+            const sumSpan = comps.reduce((s, c) => s + c.span, 0);
+            const totalDaylight = 2 * Math.PI - sumSpan;
+            if (totalDaylight <= 0.01) continue;
+
+            const targetGap = totalDaylight / comps.length;
+            let prevMax = comps[0].baseAngle + comps[0].maxRel;
+            for (let i = 1; i < comps.length; i++) {
+              const desiredMin = prevMax + targetGap;
+              const currentMin = comps[i].baseAngle + comps[i].minRel;
+              const delta = wrapToPi(desiredMin - currentMin) * 0.8;
+              rotateComponent(comps[i].nodes, p.x, p.y, delta);
+              prevMax = comps[i].baseAngle + delta + comps[i].maxRel;
+            }
+          }
+        }
+      }
+
+      // Finalize outward branch angles & outer radius
+      let maxOuterRadius = 10;
+      (function finalize(n) {
+        const dist = Math.hypot(n.x, n.y);
+        if (dist > maxOuterRadius) maxOuterRadius = dist;
+        if (n.parent) {
+          const dx = n.x - n.parent.x, dy = n.y - n.parent.y;
+          if (dx * dx + dy * dy > 1e-6) {
+            n.angleRad = Math.atan2(dy, dx);
+          }
+          n.angle = (n.angleRad * 180) / Math.PI;
+        }
+        if (!n.collapsed) getOrderedChildren(n).forEach(finalize);
+      })(root);
+
+      return { mode: 'unrooted', radius: maxOuterRadius, maxDepth, pxPerUnit, totalSlots };
+    }
+
+    /* =========================================================================
+       6. SVG RENDERER
+       ========================================================================= */
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    function svgEl(tag, attrs = {}) {
+      const e = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v !== null && v !== undefined) e.setAttribute(k, String(v));
+      }
+      return e;
+    }
+
+    function buildBranchPath(parent, child, layout) {
+      if (layout.mode === 'rectangular') {
+        if (state.slanted) {
+          return `M ${parent.x} ${parent.y} L ${child.x} ${child.y}`;
+        }
+        if (state.branchStyle === 'curved') {
+          const mx = (parent.x + child.x) / 2;
+          return `M ${parent.x} ${parent.y} C ${mx} ${parent.y}, ${mx} ${child.y}, ${child.x} ${child.y}`;
+        }
+        return `M ${parent.x} ${parent.y} L ${parent.x} ${child.y} L ${child.x} ${child.y}`;
+      }
+      if (layout.mode === 'circular') {
+        const pr = parent.radius;
+        const ax = Math.cos(child.angleRad) * pr;
+        const ay = Math.sin(child.angleRad) * pr;
+        const dAng = child.angleRad - parent.angleRad;
+        const largeArc = Math.abs(dAng) > Math.PI ? 1 : 0;
+        const sweep = dAng >= 0 ? 1 : 0;
+        if (pr < 0.5) {
+          return `M ${parent.x} ${parent.y} L ${child.x} ${child.y}`;
+        }
+        if (state.branchStyle === 'curved') {
+          return `M ${parent.x} ${parent.y} Q ${ax} ${ay} ${child.x} ${child.y}`;
+        }
+        return `M ${parent.x} ${parent.y} A ${pr} ${pr} 0 ${largeArc} ${sweep} ${ax} ${ay} L ${child.x} ${child.y}`;
+      }
+      // Unrooted
+      return `M ${parent.x} ${parent.y} L ${child.x} ${child.y}`;
+    }
+
+    function renderTree() {
+      if (!state.tree) return;
+      const layout = computeLayout(state.tree);
+      lastLayout = layout;
+
+      const lRanges = document.getElementById('layer-ranges');
+      const lScales = document.getElementById('layer-scales');
+      const lBranches = document.getElementById('layer-branches');
+      const lConnectors = document.getElementById('layer-connectors');
+      const lCollapsed = document.getElementById('layer-collapsed');
+      const lNodes = document.getElementById('layer-nodes');
+      const lMeta = document.getElementById('layer-metadata');
+      const lLabels = document.getElementById('layer-labels');
+      const lDatasets = document.getElementById('layer-datasets');
+      const lHover = document.getElementById('layer-hover');
+      const lHit = document.getElementById('layer-hit-targets');
+      const defs = document.getElementById('svg-defs');
+
+      [lRanges, lScales, lBranches, lConnectors, lCollapsed, lNodes, lMeta, lLabels, lDatasets, lHover, lHit, defs]
+        .forEach(g => { g.innerHTML = ''; });
+
+      // Apply rectangular rotation around origin if needed
+      const viewport = document.getElementById('viewport');
+      updateViewportTransform();
+
+      // 1. Internal tree scale grid
+      if (state.showInternalScale) {
+        renderInternalScale(lScales, layout);
+      }
+
+      // 2. Clade Ranges
+      if (state.showRanges && state.ranges.length > 0) {
+        renderRanges(lRanges, layout);
+      }
+
+      // 3. Traverse visible tree
+      const searchLower = state.searchQuery.trim().toLowerCase();
+      searchMatchedNodes = [];
+      const visibleLeaves = [];
+
+      function traverse(node) {
+        // Branch from parent to node
+        if (node.parent) {
+          const d = buildBranchPath(node.parent, node, layout);
+          let stroke = node.branchColor || state.branchColor;
+
+          if (state.branchGradient && node.parent.branchColor && node.branchColor && node.parent.branchColor !== node.branchColor) {
+            const gid = 'grad_' + node.id;
+            const lg = svgEl('linearGradient', {
+              id: gid, gradientUnits: 'userSpaceOnUse',
+              x1: node.parent.x, y1: node.parent.y, x2: node.x, y2: node.y
+            });
+            lg.appendChild(svgEl('stop', { offset: '0%', 'stop-color': node.parent.branchColor }));
+            lg.appendChild(svgEl('stop', { offset: '100%', 'stop-color': node.branchColor }));
+            defs.appendChild(lg);
+            stroke = `url(#${gid})`;
+          }
+
+          lBranches.appendChild(svgEl('path', {
+            d,
+            fill: 'none',
+            stroke,
+            'stroke-width': state.branchWidth,
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+            'data-visual-branch': node.id
+          }));
+
+          // GENEROUS INVISIBLE HIT TARGET OVER EVERY BRANCH
+          lHit.appendChild(svgEl('path', {
+            d,
+            fill: 'none',
+            stroke: 'transparent',
+            'stroke-width': 14,
+            'pointer-events': 'stroke',
+            class: 'hit-branch',
+            'data-node-id': node.id
+          }));
+
+          // Branch length label
+          if (state.showBranchLengths && node.length !== null) {
+            const mx = (node.parent.x + node.x) / 2;
+            const my = (node.parent.y + node.y) / 2;
+            const t = svgEl('text', {
+              x: mx, y: my - 3,
+              'font-size': 9.5, fill: '#475569', 'text-anchor': 'middle',
+              'pointer-events': 'none'
+            });
+            t.textContent = Number(node.length.toFixed(3));
+            lMeta.appendChild(t);
+          }
+        }
+
+        // Visible node symbol (if enabled)
+        const isLeaf = node.children.length === 0;
+        if ((isLeaf && state.showLeafSymbols) || (!isLeaf && state.showInternalSymbols)) {
+          lNodes.appendChild(svgEl('circle', {
+            cx: node.x, cy: node.y,
+            r: isLeaf ? 3 : 3.5,
+            fill: node.branchColor || state.branchColor,
+            stroke: '#ffffff', 'stroke-width': 1,
+            'pointer-events': 'none'
+          }));
+        }
+
+        // GENEROUS INVISIBLE HIT TARGET AT EVERY NODE JUNCTION & LEAF TIP
+        lHit.appendChild(svgEl('circle', {
+          cx: node.x, cy: node.y,
+          r: 11,
+          fill: 'transparent',
+          stroke: 'none',
+          'pointer-events': 'all',
+          class: 'hit-node',
+          'data-node-id': node.id
+        }));
+
+        // Bootstrap / Node ID metadata
+        if (!isLeaf && state.showBootstraps && node.bootstrap !== null) {
+          if (state.bootstrapStyle === 'circle') {
+            const r = Math.max(2, (node.bootstrap / 100) * 5.5);
+            lMeta.appendChild(svgEl('circle', {
+              cx: node.x, cy: node.y, r,
+              fill: '#2563eb', 'fill-opacity': 0.75, 'pointer-events': 'none'
+            }));
+          } else {
+            const t = svgEl('text', {
+              x: node.x + 4, y: node.y - 4,
+              'font-size': 9.5, fill: '#2563eb', 'font-weight': 600,
+              'pointer-events': 'none'
+            });
+            t.textContent = node.bootstrap;
+            lMeta.appendChild(t);
+          }
+        }
+
+        if (state.showNodeIds) {
+          const t = svgEl('text', {
+            x: node.x + 4, y: node.y + 10,
+            'font-size': 8.5, fill: '#64748b', 'pointer-events': 'none'
+          });
+          t.textContent = node.id;
+          lMeta.appendChild(t);
+        }
+
+        // COLLAPSED CLADE RENDERING
+        if (node.collapsed && !isLeaf) {
+          renderCollapsedClade(node, layout, lCollapsed, lLabels);
+          return; // Do NOT traverse descendants!
+        }
+
+        // LEAF LABEL RENDERING
+        if (isLeaf) {
+          visibleLeaves.push(node);
+          const isMatch = searchLower && (node.name || '').toLowerCase().includes(searchLower);
+          if (isMatch) searchMatchedNodes.push(node);
+          if (state.showLabels) {
+            renderLeafLabel(node, layout, lConnectors, lLabels, isMatch);
+          }
+          return;
+        }
+
+        // Recurse into children
+        for (const c of getOrderedChildren(node)) {
+          traverse(c);
+        }
+      }
+
+      traverse(state.tree);
+
+      // Update search count badge
+      const sc = document.getElementById('search-count');
+      const count = searchMatchedNodes.length;
+      if (searchLower) {
+        sc.textContent = `${count} match${count === 1 ? '' : 'es'}`;
+        sc.classList.toggle('clickable', count > 0);
+        sc.title = count > 0 ? 'Click to zoom to match(es)' : '';
+      } else {
+        sc.textContent = '';
+        sc.classList.remove('clickable');
+        sc.title = '';
+      }
+
+      // 4. Datasets (Color Strip & Simple Bar Chart)
+      if (state.colorStrip.enabled || state.barChart.enabled) {
+        renderDatasets(visibleLeaves, layout, lDatasets);
+      }
+
+      // 5. Scale Box & Legend
+      renderScaleBox(layout);
+      renderLegend();
+    }
+
+    function renderCollapsedClade(node, layout, layer, labelLayer) {
+      const fill = node.branchColor || state.collapsedColor;
+      const stroke = node.branchColor || state.branchColor;
+      const baseLabel = node.collapsedLabel || node.name || 'Collapsed';
+	  const labelText = baseLabel.includes(`(${node.leafCount})`)
+	    ? baseLabel
+		: `${baseLabel} (${node.leafCount})`;
+      let shapeEl = null;
+      let lx = node.x, ly = node.y, lAngle = node.angle;
+
+      if (layout.mode === 'rectangular') {
+        const halfH = Math.max(8, (node.slotSpan * layout.rowH) / 2 - 2);
+        const dir = state.invertTree ? -1 : 1;
+        const dMax = state.useBranchLengths
+          ? Math.max(24, (node.maxTipDepth - node.depth) * layout.pxPerUnit)
+          : Math.max(24, state.collapsedSize);
+        const dMin = state.useBranchLengths
+          ? Math.max(14, (node.minTipDepth - node.depth) * layout.pxPerUnit)
+          : Math.max(14, state.collapsedSize * 0.65);
+        const dAvg = state.useBranchLengths
+          ? Math.max(20, ((node.maxTipDepth + node.minTipDepth) * 0.5 - node.depth) * layout.pxPerUnit)
+          : Math.max(20, state.collapsedSize);
+
+        if (state.collapsedShape === 'circle') {
+          const r = Math.max(8, Math.min(halfH, state.collapsedSize / 2));
+          const cx = node.x + dir * r;
+          shapeEl = svgEl('circle', {
+            cx, cy: node.y, r,
+            fill, 'fill-opacity': state.collapsedOpacity,
+            stroke, 'stroke-width': state.branchWidth,
+            class: 'collapsed-shape', 'pointer-events': 'all', 'data-node-id': node.id
+          });
+          lx = cx + dir * (r + state.labelShift);
+          ly = node.y;
+        } else {
+          const x1 = node.x + dir * (state.collapsedShape === 'iso' ? dAvg : dMax);
+          const x2 = node.x + dir * (state.collapsedShape === 'iso' ? dAvg : dMin);
+          shapeEl = svgEl('polygon', {
+            points: `${node.x},${node.y} ${x1},${node.y - halfH} ${x2},${node.y + halfH}`,
+            fill, 'fill-opacity': state.collapsedOpacity,
+            stroke, 'stroke-width': state.branchWidth,
+            class: 'collapsed-shape', 'pointer-events': 'all', 'data-node-id': node.id
+          });
+          lx = node.x + dir * (Math.max(dMax, dAvg) + state.labelShift);
+          ly = node.y;
+        }
+      } else if (layout.mode === 'circular') {
+        const a0 = node.sectorStart;
+        const a1 = node.sectorEnd;
+        const aMid = node.angleRad;
+        const dir = state.invertTree ? -1 : 1;
+        const dMax = state.useBranchLengths
+          ? Math.max(24, (node.maxTipDepth - node.depth) * layout.pxPerUnit)
+          : Math.max(24, state.collapsedSize);
+        const dMin = state.useBranchLengths
+          ? Math.max(14, (node.minTipDepth - node.depth) * layout.pxPerUnit)
+          : Math.max(14, state.collapsedSize * 0.65);
+        const dAvg = state.useBranchLengths
+          ? Math.max(20, ((node.maxTipDepth + node.minTipDepth) * 0.5 - node.depth) * layout.pxPerUnit)
+          : Math.max(20, state.collapsedSize);
+
+        if (state.collapsedShape === 'circle') {
+          const r = Math.max(8, state.collapsedSize / 2);
+          const cr = node.radius + dir * r;
+          const cx = Math.cos(aMid) * cr;
+          const cy = Math.sin(aMid) * cr;
+          shapeEl = svgEl('circle', {
+            cx, cy, r,
+            fill, 'fill-opacity': state.collapsedOpacity,
+            stroke, 'stroke-width': state.branchWidth,
+            class: 'collapsed-shape', 'pointer-events': 'all', 'data-node-id': node.id
+          });
+          lx = Math.cos(aMid) * (cr + dir * (r + state.labelShift));
+          ly = Math.sin(aMid) * (cr + dir * (r + state.labelShift));
+        } else {
+          const r1 = Math.max(4, node.radius + dir * (state.collapsedShape === 'iso' ? dAvg : dMax));
+          const r2 = Math.max(4, node.radius + dir * (state.collapsedShape === 'iso' ? dAvg : dMin));
+          const x1 = Math.cos(a0) * r1, y1 = Math.sin(a0) * r1;
+          const x2 = Math.cos(a1) * r2, y2 = Math.sin(a1) * r2;
+          shapeEl = svgEl('polygon', {
+            points: `${node.x},${node.y} ${x1},${y1} ${x2},${y2}`,
+            fill, 'fill-opacity': state.collapsedOpacity,
+            stroke, 'stroke-width': state.branchWidth,
+            class: 'collapsed-shape', 'pointer-events': 'all', 'data-node-id': node.id
+          });
+          const farR = Math.max(r1, r2) + dir * state.labelShift;
+          lx = Math.cos(aMid) * farR;
+          ly = Math.sin(aMid) * farR;
+        }
+        lAngle = (aMid * 180) / Math.PI;
+      } else {
+        // UNROOTED COLLAPSED CLADE
+        const a = node.angleRad;
+        const sectorSpan = Math.max(0.08, (node.sectorEnd - node.sectorStart) || 0.3);
+        const halfAng = Math.min(Math.PI / 5, Math.max(0.07, Math.min(sectorSpan * 0.45, state.collapsedSize / 150)));
+        const dMax = state.useBranchLengths
+          ? Math.max(24, (node.maxTipDepth - node.depth) * layout.pxPerUnit)
+          : Math.max(24, state.collapsedSize);
+        const dMin = state.useBranchLengths
+          ? Math.max(14, (node.minTipDepth - node.depth) * layout.pxPerUnit)
+          : Math.max(14, state.collapsedSize * 0.65);
+        const dAvg = state.useBranchLengths
+          ? Math.max(20, ((node.maxTipDepth + node.minTipDepth) * 0.5 - node.depth) * layout.pxPerUnit)
+          : Math.max(20, state.collapsedSize);
+
+        if (state.collapsedShape === 'circle') {
+          const r = Math.max(8, state.collapsedSize / 2);
+          const cx = node.x + Math.cos(a) * r;
+          const cy = node.y + Math.sin(a) * r;
+          shapeEl = svgEl('circle', {
+            cx, cy, r,
+            fill, 'fill-opacity': state.collapsedOpacity,
+            stroke, 'stroke-width': state.branchWidth,
+            class: 'collapsed-shape', 'pointer-events': 'all', 'data-node-id': node.id
+          });
+          lx = cx + Math.cos(a) * (r + state.labelShift);
+          ly = cy + Math.sin(a) * (r + state.labelShift);
+        } else {
+          const d1 = state.collapsedShape === 'iso' ? dAvg : dMax;
+          const d2 = state.collapsedShape === 'iso' ? dAvg : dMin;
+          const x1 = node.x + Math.cos(a - halfAng) * d1;
+          const y1 = node.y + Math.sin(a - halfAng) * d1;
+          const x2 = node.x + Math.cos(a + halfAng) * d2;
+          const y2 = node.y + Math.sin(a + halfAng) * d2;
+          shapeEl = svgEl('polygon', {
+            points: `${node.x},${node.y} ${x1},${y1} ${x2},${y2}`,
+            fill, 'fill-opacity': state.collapsedOpacity,
+            stroke, 'stroke-width': state.branchWidth,
+            class: 'collapsed-shape', 'pointer-events': 'all', 'data-node-id': node.id
+          });
+          const farD = Math.max(d1, d2) + state.labelShift;
+          lx = node.x + Math.cos(a) * farD;
+          ly = node.y + Math.sin(a) * farD;
+        }
+        lAngle = (a * 180) / Math.PI;
+      }
+
+      if (shapeEl) layer.appendChild(shapeEl);
+
+      if (state.showLabels) {
+        renderPositionedText(labelLayer, labelText, lx, ly, lAngle, {
+          node,
+          fontSize: state.fontSize * state.collapsedFontFactor,
+          bold: true,
+          color: node.labelColor || state.fontColor
+        });
+      }
+    }
+
+    function renderLeafLabel(node, layout, connLayer, labelLayer, isMatch) {
+      let lx = node.x, ly = node.y, lAngle = node.angle;
+      const shift = state.labelShift;
+
+      if (layout.mode === 'rectangular') {
+        const dir = state.invertTree ? -1 : 1;
+        if (state.labelPos === 'aligned') {
+          const targetX = state.invertTree ? 0 : layout.width;
+          if (Math.abs(targetX - node.x) > 2) {
+            connLayer.appendChild(svgEl('line', {
+              x1: node.x, y1: node.y, x2: targetX, y2: node.y,
+              stroke: state.dashColor, 'stroke-width': state.dashWidth,
+              'stroke-dasharray': state.dashStyle === 'dashed' ? '3,3' : null
+            }));
+          }
+          lx = targetX + dir * shift;
+        } else {
+          lx = node.x + dir * shift;
+        }
+        ly = node.y;
+      } else if (layout.mode === 'circular') {
+        const rad = node.angleRad;
+        if (state.labelPos === 'aligned') {
+          const targetR = state.invertTree ? 0 : layout.radius;
+          const ax = Math.cos(rad) * targetR;
+          const ay = Math.sin(rad) * targetR;
+          if (Math.hypot(ax - node.x, ay - node.y) > 2) {
+            connLayer.appendChild(svgEl('line', {
+              x1: node.x, y1: node.y, x2: ax, y2: ay,
+              stroke: state.dashColor, 'stroke-width': state.dashWidth,
+              'stroke-dasharray': state.dashStyle === 'dashed' ? '3,3' : null
+            }));
+          }
+          const dir = state.invertTree ? -1 : 1;
+          lx = ax + Math.cos(rad) * (dir * shift);
+          ly = ay + Math.sin(rad) * (dir * shift);
+        } else {
+          const dir = state.invertTree ? -1 : 1;
+          lx = node.x + Math.cos(rad) * (dir * shift);
+          ly = node.y + Math.sin(rad) * (dir * shift);
+        }
+      } else {
+        // UNROOTED LABELS: At tips OR Aligned to outer circle
+        const rad = node.angleRad;
+        if (state.labelPos === 'aligned') {
+          const outerR = layout.radius + 14;
+          const curR = Math.hypot(node.x, node.y);
+          const dirA = curR > 1e-4 ? Math.atan2(node.y, node.x) : rad;
+          const ax = Math.cos(dirA) * outerR;
+          const ay = Math.sin(dirA) * outerR;
+          if (Math.hypot(ax - node.x, ay - node.y) > 2) {
+            connLayer.appendChild(svgEl('line', {
+              x1: node.x, y1: node.y, x2: ax, y2: ay,
+              stroke: state.dashColor, 'stroke-width': state.dashWidth,
+              'stroke-dasharray': state.dashStyle === 'dashed' ? '3,3' : null
+            }));
+          }
+          lx = ax + Math.cos(dirA) * shift;
+          ly = ay + Math.sin(dirA) * shift;
+          lAngle = (dirA * 180) / Math.PI;
+        } else {
+          lx = node.x + Math.cos(rad) * shift;
+          ly = node.y + Math.sin(rad) * shift;
+          lAngle = (rad * 180) / Math.PI;
+        }
+      }
+
+      renderPositionedText(labelLayer, node.name || node.id, lx, ly, lAngle, {
+        node,
+        fontSize: state.fontSize,
+        bold: state.fontBold,
+        italic: state.fontItalic,
+        color: node.labelColor || state.fontColor,
+        isMatch
+      });
+    }
+
+    function renderPositionedText(layer, text, x, y, angleDeg, opts) {
+      let norm = ((angleDeg % 360) + 360) % 360;
+      const onLeft = norm > 90 && norm < 270;
+      let rot = 0;
+      let anchor = 'start';
+
+      if (state.mode === 'rectangular') {
+        rot = 0;
+        anchor = state.invertTree ? 'end' : (state.labelAlign === 'right' ? 'end' : 'start');
+      } else {
+        if (state.labelRotation) {
+          rot = onLeft ? norm + 180 : norm;
+          anchor = onLeft ? 'end' : 'start';
+        } else {
+          rot = 0;
+          anchor = onLeft ? 'end' : 'start';
+        }
+      }
+
+      const t = svgEl('text', {
+        x, y,
+        'font-family': state.fontFamily,
+        'font-size': opts.fontSize || state.fontSize,
+        'font-weight': opts.bold ? '700' : '400',
+        'font-style': opts.italic ? 'italic' : 'normal',
+        fill: opts.color || state.fontColor,
+        'text-anchor': anchor,
+        'dominant-baseline': 'central',
+        transform: rot ? `rotate(${rot}, ${x}, ${y})` : null,
+        class: 'leaf-label' + (opts.isMatch ? ' search-match' : ''),
+        'pointer-events': 'all',
+        'data-node-id': opts.node.id
+      });
+      t.textContent = text;
+      layer.appendChild(t);
+    }
+
+    function renderInternalScale(layer, layout) {
+      const steps = 5;
+      if (layout.mode === 'rectangular') {
+        for (let i = 1; i <= steps; i++) {
+          const x = (layout.width / steps) * i;
+          layer.appendChild(svgEl('line', {
+            x1: x, y1: -layout.height / 2, x2: x, y2: layout.height / 2,
+            stroke: '#e2e8f0', 'stroke-width': 1, 'stroke-dasharray': '4,4'
+          }));
+        }
+      } else {
+        const maxR = layout.radius || 300;
+        for (let i = 1; i <= steps; i++) {
+          layer.appendChild(svgEl('circle', {
+            cx: 0, cy: 0, r: (maxR / steps) * i,
+            fill: 'none', stroke: '#e2e8f0', 'stroke-width': 1, 'stroke-dasharray': '4,4'
+          }));
+        }
+      }
+    }
+
+    function renderRanges(layer, layout) {
+      for (const rng of state.ranges) {
+        const targetNode = findNodeById(state.tree, rng.target) || findNodeByName(state.tree, rng.target);
+        if (!targetNode) continue;
+
+        if (layout.mode === 'rectangular') {
+          const leaves = getAllLeaves(targetNode);
+          if (!leaves.length) continue;
+          const ys = leaves.map(l => l.y).filter(v => v !== undefined);
+          if (!ys.length) continue;
+          const minY = Math.min(...ys) - layout.rowH / 2;
+          const maxY = Math.max(...ys) + layout.rowH / 2;
+          const x0 = Math.min(targetNode.x, layout.width);
+          layer.appendChild(svgEl('rect', {
+            x: x0, y: minY, width: Math.max(20, layout.width - x0 + 90), height: maxY - minY,
+            fill: rng.color, 'fill-opacity': 0.25, rx: 3
+          }));
+        } else if (layout.mode === 'circular') {
+          const a0 = targetNode.sectorStart;
+          const a1 = targetNode.sectorEnd;
+          if (a0 === undefined || a1 === undefined) continue;
+          const rIn = targetNode.radius || 0;
+          const rOut = layout.radius + 70;
+          const large = (a1 - a0) > Math.PI ? 1 : 0;
+          const d = [
+            `M ${Math.cos(a0) * rIn} ${Math.sin(a0) * rIn}`,
+            `L ${Math.cos(a0) * rOut} ${Math.sin(a0) * rOut}`,
+            `A ${rOut} ${rOut} 0 ${large} 1 ${Math.cos(a1) * rOut} ${Math.sin(a1) * rOut}`,
+            `L ${Math.cos(a1) * rIn} ${Math.sin(a1) * rIn}`,
+            `A ${rIn} ${rIn} 0 ${large} 0 ${Math.cos(a0) * rIn} ${Math.sin(a0) * rIn} Z`
+          ].join(' ');
+          layer.appendChild(svgEl('path', { d, fill: rng.color, 'fill-opacity': 0.25 }));
+        }
+      }
+    }
+
+    function findNodeByName(node, name) {
+      if (!node) return null;
+      if (node.name === name) return node;
+      for (const c of node.children) {
+        const f = findNodeByName(c, name);
+        if (f) return f;
+      }
+      return null;
+    }
+
+    function renderDatasets(leaves, layout, layer) {
+      let offset = 95;
+      if (state.colorStrip.enabled && state.colorStrip.data.size > 0) {
+        const w = state.colorStrip.width;
+        for (const leaf of leaves) {
+          const entry = state.colorStrip.data.get(leaf.name);
+          if (!entry) continue;
+          if (layout.mode === 'rectangular') {
+            const x = (state.invertTree ? -offset - w : layout.width + offset);
+            layer.appendChild(svgEl('rect', {
+              x, y: leaf.y - layout.rowH * 0.42, width: w, height: layout.rowH * 0.84,
+              fill: entry.color, rx: 1
+            }));
+          } else {
+            const r = (layout.radius || 300) + offset;
+            const x = Math.cos(leaf.angleRad) * r;
+            const y = Math.sin(leaf.angleRad) * r;
+            layer.appendChild(svgEl('circle', { cx: x, cy: y, r: w / 2.2, fill: entry.color }));
+          }
+        }
+        offset += w + 8;
+      }
+
+      if (state.barChart.enabled && state.barChart.data.size > 0) {
+        let maxVal = 1;
+        for (const v of state.barChart.data.values()) {
+          if (v.value > maxVal) maxVal = v.value;
+        }
+        const maxW = state.barChart.maxWidth;
+        for (const leaf of leaves) {
+          const entry = state.barChart.data.get(leaf.name);
+          if (!entry) continue;
+          const barLen = (entry.value / maxVal) * maxW;
+          if (layout.mode === 'rectangular') {
+            const x = state.invertTree ? (-offset - barLen) : (layout.width + offset);
+            layer.appendChild(svgEl('rect', {
+              x, y: leaf.y - layout.rowH * 0.35, width: barLen, height: layout.rowH * 0.7,
+              fill: entry.color || '#3b82f6', rx: 1
+            }));
+          } else {
+            const r0 = (layout.radius || 300) + offset;
+            const r1 = r0 + barLen;
+            layer.appendChild(svgEl('line', {
+              x1: Math.cos(leaf.angleRad) * r0, y1: Math.sin(leaf.angleRad) * r0,
+              x2: Math.cos(leaf.angleRad) * r1, y2: Math.sin(leaf.angleRad) * r1,
+              stroke: entry.color || '#3b82f6', 'stroke-width': 5, 'stroke-linecap': 'butt'
+            }));
+          }
+        }
+      }
+    }
+
+    function renderScaleBox(layout) {
+      const g = document.getElementById('layer-scalebox');
+      g.innerHTML = '';
+      if (!state.showScaleBox || !state.useBranchLengths) return;
+
+      const unitVal = state.scaleFixed > 0 ? state.scaleFixed : niceScaleValue(layout.maxDepth / 5);
+      const barPx = Math.max(20, unitVal * layout.pxPerUnit * state.zoom);
+      const x = 18, y = 26;
+
+      const txt = svgEl('text', {
+        x, y, 'font-size': state.scaleFont, fill: state.scaleColor, 'font-weight': 600
+      });
+      txt.textContent = `${state.scaleText} ${unitVal}`;
+      g.appendChild(txt);
+
+      const ly = y + 8;
+      g.appendChild(svgEl('line', {
+        x1: x, y1: ly, x2: x + barPx, y2: ly,
+        stroke: state.scaleColor, 'stroke-width': state.scaleWidth
+      }));
+      g.appendChild(svgEl('line', { x1: x, y1: ly - 3, x2: x, y2: ly + 3, stroke: state.scaleColor, 'stroke-width': state.scaleWidth }));
+      g.appendChild(svgEl('line', { x1: x + barPx, y1: ly - 3, x2: x + barPx, y2: ly + 3, stroke: state.scaleColor, 'stroke-width': state.scaleWidth }));
+    }
+
+    function niceScaleValue(raw) {
+      const exp = Math.floor(Math.log10(Math.max(raw, 1e-6)));
+      const base = Math.pow(10, exp);
+      const frac = raw / base;
+      if (frac < 1.5) return Number((1 * base).toPrecision(2));
+      if (frac < 3.5) return Number((2 * base).toPrecision(2));
+      if (frac < 7.5) return Number((5 * base).toPrecision(2));
+      return Number((10 * base).toPrecision(2));
+    }
+
+    function renderLegend() {
+      const g = document.getElementById('layer-legend');
+      g.innerHTML = '';
+      const items = [];
+      if (state.showRanges) {
+        state.ranges.forEach(r => items.push({ color: r.color, label: r.label || r.target }));
+      }
+      if (state.colorStrip.enabled) {
+        state.colorStrip.legend.forEach(l => items.push(l));
+      }
+      if (!items.length) return;
+
+      const box = svgEl('g', {
+        transform: `translate(${state.legendX}, ${state.legendY + 42})`,
+        style: 'cursor:move'
+      });
+      const h = 20 + items.length * 18;
+      box.appendChild(svgEl('rect', {
+        x: 0, y: 0, width: 145, height: h, rx: 6,
+        fill: 'rgba(255,255,255,0.92)', stroke: '#cbd5e1', 'stroke-width': 1
+      }));
+      const title = svgEl('text', { x: 10, y: 15, 'font-size': 11, 'font-weight': 700, fill: '#0f172a' });
+      title.textContent = 'Legend';
+      box.appendChild(title);
+
+      items.forEach((it, idx) => {
+        const y = 26 + idx * 18;
+        box.appendChild(svgEl('rect', { x: 10, y: y - 8, width: 11, height: 11, rx: 2, fill: it.color }));
+        const t = svgEl('text', { x: 26, y: y + 1, 'font-size': 10.5, fill: '#334155' });
+        t.textContent = it.label;
+        box.appendChild(t);
+      });
+      g.appendChild(box);
+    }
+
+    /* =========================================================================
+       7. VIEWPORT PAN / ZOOM & FIT TO SCREEN
+       ========================================================================= */
+    function updateViewportTransform() {
+      const vp = document.getElementById('viewport');
+      const rotStr = (state.mode === 'rectangular' && state.rotation)
+        ? ` rotate(${state.rotation})`
+        : '';
+      vp.setAttribute('transform', `translate(${state.panX}, ${state.panY}) scale(${state.zoom})${rotStr}`);
+      if (lastLayout) renderScaleBox(lastLayout);
+    }
+
+    function fitToScreen() {
+      const container = document.getElementById('canvas-container');
+      const vp = document.getElementById('viewport');
+      const cw = container.clientWidth || 800;
+      const ch = container.clientHeight || 600;
+
+      // Temporarily reset transform to measure clean bounding box
+      vp.setAttribute('transform', '');
+      const bbox = vp.getBBox();
+      if (!bbox || bbox.width === 0 || bbox.height === 0) {
+        state.panX = cw / 2;
+        state.panY = ch / 2;
+        state.zoom = 1;
+        updateViewportTransform();
+        return;
+      }
+
+      const pad = 48;
+      const scaleX = (cw - pad * 2) / bbox.width;
+      const scaleY = (ch - pad * 2) / bbox.height;
+      state.zoom = Math.min(2.2, Math.max(0.15, Math.min(scaleX, scaleY)));
+      const cx = bbox.x + bbox.width / 2;
+      const cy = bbox.y + bbox.height / 2;
+      state.panX = cw / 2 - cx * state.zoom;
+      state.panY = ch / 2 - cy * state.zoom;
+      updateViewportTransform();
+    }
+	function getTransformedNodePos(node) {
+      let tx = node.x;
+      let ty = node.y;
+      if (state.mode === 'rectangular' && state.rotation) {
+        const rad = (state.rotation * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        tx = node.x * cos - node.y * sin;
+        ty = node.x * sin + node.y * cos;
+      }
+      return { x: tx, y: ty };
+    }
+
+    function highlightMatchedNodes(nodes) {
+      const lHover = document.getElementById('layer-hover');
+      lHover.innerHTML = '';
+      for (const n of nodes) {
+        if (n.parent && lastLayout) {
+          lHover.appendChild(svgEl('path', {
+            d: buildBranchPath(n.parent, n, lastLayout),
+            fill: 'none', stroke: '#d97706',
+            'stroke-width': Math.max(2.5, state.branchWidth + 1.5),
+            'stroke-opacity': 0.75, 'stroke-linecap': 'round'
+          }));
+        }
+        lHover.appendChild(svgEl('circle', {
+          cx: n.x, cy: n.y, r: 5.5,
+          fill: 'rgba(217, 119, 6, 0.25)',
+          stroke: '#d97706', 'stroke-width': 1.8
+        }));
+      }
+    }
+
+    function zoomToSearchMatches() {
+      if (searchMatchedNodes.length === 0) return;
+      const container = document.getElementById('canvas-container');
+      const cw = container.clientWidth || 800;
+      const ch = container.clientHeight || 600;
+
+      if (searchMatchedNodes.length === 1) {
+        const node = searchMatchedNodes[0];
+        const p = getTransformedNodePos(node);
+        state.zoom = 2.2;
+        state.panX = cw / 2 - p.x * state.zoom;
+        state.panY = ch / 2 - p.y * state.zoom;
+        updateViewportTransform();
+        highlightMatchedNodes(searchMatchedNodes);
+        showToast(`Zoomed to ${node.name || node.id}`);
+        return;
+      }
+
+      let minX = Infinity, maxX = -Infinity;
+      let minY = Infinity, maxY = -Infinity;
+      for (const n of searchMatchedNodes) {
+        const p = getTransformedNodePos(n);
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+
+      const labelMargin = 160;
+      const bw = Math.max(60, (maxX - minX) + labelMargin);
+      const bh = Math.max(60, (maxY - minY) + labelMargin);
+      const pad = 48;
+
+      const scaleX = (cw - pad * 2) / bw;
+      const scaleY = (ch - pad * 2) / bh;
+      state.zoom = Math.min(2.2, Math.max(0.15, Math.min(scaleX, scaleY)));
+
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      state.panX = cw / 2 - cx * state.zoom;
+      state.panY = ch / 2 - cy * state.zoom;
+
+      updateViewportTransform();
+      highlightMatchedNodes(searchMatchedNodes);
+      showToast(`Framed all ${searchMatchedNodes.length} matches`);
+    }
+    
+
+    /* =========================================================================
+       8. ROCK-SOLID NODE CLICKING, PAN-SAFE GUARD, HOVER & COLLAPSE UX
+       ========================================================================= */
+    const svg = document.getElementById('tree-svg');
+    const canvasContainer = document.getElementById('canvas-container');
+
+    let isPanning = false;
+    let pointerDownPos = { x: 0, y: 0 };
+    let panStart = { x: 0, y: 0 };
+    let hasMoved = false;
+
+    canvasContainer.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      isPanning = true;
+      hasMoved = false;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      panStart = { x: state.panX, y: state.panY };
+      canvasContainer.classList.add('panning');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (isPanning) {
+        const dx = e.clientX - pointerDownPos.x;
+        const dy = e.clientY - pointerDownPos.y;
+        if (Math.hypot(dx, dy) > 5) {
+          hasMoved = true;
+          state.panX = panStart.x + dx;
+          state.panY = panStart.y + dy;
+          updateViewportTransform();
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isPanning) {
+        isPanning = false;
+        canvasContainer.classList.remove('panning');
+      }
+    });
+
+    // Mouse-wheel zoom centered on cursor
+    canvasContainer.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = canvasContainer.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      const nextZoom = Math.min(8, Math.max(0.1, state.zoom * factor));
+      const ratio = nextZoom / state.zoom;
+      state.panX = mx - (mx - state.panX) * ratio;
+      state.panY = my - (my - state.panY) * ratio;
+      state.zoom = nextZoom;
+      updateViewportTransform();
+    }, { passive: false });
+
+    // Toggle collapse helper
+    function toggleNodeCollapse(nodeId) {
+      const node = findNodeById(state.tree, nodeId);
+      if (!node) return;
+      if (node.children.length === 0) {
+        showToast('Leaf nodes cannot be collapsed');
+        return;
+      }
+      if (node === state.tree) {
+        showToast('Root node cannot be collapsed');
+        return;
+      }
+      pushUndo();
+      node.collapsed = !node.collapsed;
+      closeNodeMenu();
+      renderTree();
+      showToast(node.collapsed
+        ? `Collapsed clade (${node.leafCount} leaves)`
+        : `Expanded clade (${node.leafCount} leaves)`);
+    }
+
+    // Event delegation for CLICK on any node/branch/collapsed-shape/label
+    svg.addEventListener('click', (e) => {
+      if (hasMoved) return; // Pan occurred, ignore click
+      const target = e.target.closest('[data-node-id]');
+      if (!target) {
+        closeNodeMenu();
+        return;
+      }
+
+      e.stopPropagation();
+      const nodeId = target.getAttribute('data-node-id');
+      const node = findNodeById(state.tree, nodeId);
+      if (!node) return;
+
+      // Shift+Click or Quick Collapse Mode -> immediate collapse/expand for internal nodes
+      if ((e.shiftKey || state.quickCollapseMode) && node.children.length > 0 && node !== state.tree) {
+        toggleNodeCollapse(nodeId);
+        return;
+      }
+
+      // Otherwise open the floating Node Action Popup
+      openNodeMenu(node, e.clientX, e.clientY);
+    });
+
+    // Double-click -> immediate collapse/expand
+    svg.addEventListener('dblclick', (e) => {
+      const target = e.target.closest('[data-node-id]');
+      if (!target) return;
+      e.stopPropagation();
+      const nodeId = target.getAttribute('data-node-id');
+      const node = findNodeById(state.tree, nodeId);
+      if (node && node.children.length > 0) {
+        toggleNodeCollapse(nodeId);
+      }
+    });
+
+    // Hover highlight & Node Information tooltip
+    let hoveredNodeId = null;
+    svg.addEventListener('mousemove', (e) => {
+      if (isPanning && hasMoved) {
+        hideNodeTooltip();
+        return;
+      }
+      const target = e.target.closest('[data-node-id]');
+      if (!target) {
+        if (hoveredNodeId) {
+          hoveredNodeId = null;
+          document.getElementById('layer-hover').innerHTML = '';
+          hideNodeTooltip();
+        }
+        return;
+      }
+      const nodeId = target.getAttribute('data-node-id');
+      const node = findNodeById(state.tree, nodeId);
+      if (!node) return;
+
+      if (hoveredNodeId !== nodeId) {
+        hoveredNodeId = nodeId;
+        renderHoverHighlight(node);
+      }
+      showNodeTooltip(node, e.clientX, e.clientY);
+    });
+
+    svg.addEventListener('mouseleave', () => {
+      hoveredNodeId = null;
+      document.getElementById('layer-hover').innerHTML = '';
+      hideNodeTooltip();
+    });
+
+    function renderHoverHighlight(node) {
+      const lHover = document.getElementById('layer-hover');
+      lHover.innerHTML = '';
+      if (node.parent && lastLayout) {
+        const d = buildBranchPath(node.parent, node, lastLayout);
+        lHover.appendChild(svgEl('path', {
+          d, fill: 'none', stroke: '#2563eb',
+          'stroke-width': Math.max(2.5, state.branchWidth + 1.5),
+          'stroke-opacity': 0.7, 'stroke-linecap': 'round'
+        }));
+      }
+      lHover.appendChild(svgEl('circle', {
+        cx: node.x, cy: node.y, r: 5.5,
+        fill: 'rgba(37, 99, 235, 0.22)',
+        stroke: '#2563eb', 'stroke-width': 1.8
+      }));
+    }
+
+    function showNodeTooltip(node, cx, cy) {
+      const tt = document.getElementById('node-tooltip');
+      const titleEl = document.getElementById('nt-title');
+      const blRow = document.getElementById('nt-bl-row');
+      const bsRow = document.getElementById('nt-bs-row');
+
+      if (node.collapsed && node.children.length > 0) {
+        titleEl.textContent = node.collapsedLabel
+          ? `${node.collapsedLabel} (${node.leafCount} leaves)`
+          : `Collapsed node with ${node.leafCount} leaves`;
+      } else if (node.children.length === 0) {
+        titleEl.textContent = node.name || node.id;
+      } else {
+        titleEl.textContent = node.name
+          ? `${node.name} (${node.leafCount} leaves)`
+          : `Internal node ${node.id} (${node.leafCount} leaves)`;
+      }
+
+      if (node.length !== null && node.length !== undefined) {
+        blRow.style.display = 'flex';
+        document.getElementById('nt-bl').textContent = Number(node.length.toFixed(6)).toString();
+      } else {
+        blRow.style.display = 'none';
+      }
+
+      if (node.bootstrap !== null && node.bootstrap !== undefined) {
+        bsRow.style.display = 'flex';
+        document.getElementById('nt-bs').textContent = String(node.bootstrap);
+      } else {
+        bsRow.style.display = 'none';
+      }
+
+      tt.style.display = 'block';
+      const tw = tt.offsetWidth || 230;
+      const th = tt.offsetHeight || 85;
+      const left = Math.min(window.innerWidth - tw - 12, Math.max(12, cx + 18));
+      const top = Math.min(window.innerHeight - th - 12, Math.max(12, cy + 18));
+      tt.style.left = left + 'px';
+      tt.style.top = top + 'px';
+    }
+
+    function hideNodeTooltip() {
+      document.getElementById('node-tooltip').style.display = 'none';
+    }
+
+    /* =========================================================================
+       9. FLOATING NODE ACTION POPUP
+       ========================================================================= */
+    function openNodeMenu(node, cx, cy) {
+      activeMenuNodeId = node.id;
+      const menu = document.getElementById('nodeContextMenu');
+      const isLeaf = node.children.length === 0;
+      const isRoot = node === state.tree;
+
+      document.getElementById('ncm-title').textContent =
+        node.collapsedLabel || node.name || (isRoot ? 'Root Node' : `Node ${node.id}`);
+
+      const metaParts = [];
+      if (!isLeaf) metaParts.push(`${node.leafCount} leaves`);
+      if (node.length !== null) metaParts.push(`BL: ${Number(node.length.toFixed(4))}`);
+      if (node.bootstrap !== null) metaParts.push(`BS: ${node.bootstrap}`);
+      document.getElementById('ncm-meta').textContent = metaParts.join(' • ') || 'Leaf node';
+
+      const colBtn = document.getElementById('ncm-collapse-btn');
+      if (isLeaf || isRoot) {
+        colBtn.style.display = 'none';
+      } else {
+        colBtn.style.display = 'flex';
+        colBtn.textContent = node.collapsed
+          ? `Expand clade (${node.leafCount} leaves)`
+          : `Collapse clade (${node.leafCount} leaves)`;
+      }
+
+      document.getElementById('ncm-swap-btn').style.display = isLeaf ? 'none' : 'flex';
+      document.getElementById('ncm-extract-leaves-btn').style.display = isLeaf ? 'none' : 'flex';
+      document.getElementById('ncm-copy-nwk-btn').style.display = isLeaf ? 'none' : 'flex';
+      document.getElementById('ncm-reroot-btn').style.display = isRoot ? 'none' : 'flex';
+      document.getElementById('ncm-delete-btn').style.display = isRoot ? 'none' : 'flex';
+
+      menu.style.display = 'block';
+      const mw = menu.offsetWidth || 248;
+      const mh = menu.offsetHeight || 290;
+      const left = Math.min(window.innerWidth - mw - 12, Math.max(12, cx + 8));
+      const top = Math.min(window.innerHeight - mh - 12, Math.max(50, cy + 8));
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
+    }
+
+    function closeNodeMenu() {
+      document.getElementById('nodeContextMenu').style.display = 'none';
+      activeMenuNodeId = null;
+    }
+
+    // Global click outside closes menu without racing node click
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#nodeContextMenu') && !e.target.closest('[data-node-id]')) {
+        closeNodeMenu();
+      }
+    });
+
+    // Context menu actions
+    document.getElementById('ncm-close').addEventListener('click', closeNodeMenu);
+
+    document.getElementById('ncm-collapse-btn').addEventListener('click', () => {
+      if (activeMenuNodeId) toggleNodeCollapse(activeMenuNodeId);
+    });
+
+    document.getElementById('ncm-rename-btn').addEventListener('click', () => {
+      const node = findNodeById(state.tree, activeMenuNodeId);
+      if (!node) return;
+      renameTargetNodeId = node.id;
+      const input = document.getElementById('rename-input');
+      input.value = node.collapsed ? (node.collapsedLabel || node.name || '') : (node.name || '');
+      closeNodeMenu();
+      openModal('modal-rename');
+      setTimeout(() => { input.focus(); input.select(); }, 0);
+    });
+    function confirmRename() {
+      const node = findNodeById(state.tree, renameTargetNodeId);
+      if (node) {
+        pushUndo();
+        const val = document.getElementById('rename-input').value.trim();
+        if (node.collapsed) node.collapsedLabel = val;
+        else node.name = val;
+        renderTree();
+        showToast('Updated label');
+      }
+      renameTargetNodeId = null;
+      closeModal('modal-rename');
+    }
+
+    document.getElementById('btn-confirm-rename').addEventListener('click', confirmRename);
+	document.getElementById('rename-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') confirmRename();
+    });
+
+    document.querySelectorAll('#ncm-swatches .swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        document.getElementById('ncm-color-picker').value = sw.dataset.color;
+      });
+    });
+
+    document.getElementById('ncm-color-branch-btn').addEventListener('click', () => {
+      const node = findNodeById(state.tree, activeMenuNodeId);
+      if (!node) return;
+      pushUndo();
+      node.branchColor = document.getElementById('ncm-color-picker').value;
+      closeNodeMenu();
+      renderTree();
+    });
+
+    document.getElementById('ncm-color-clade-btn').addEventListener('click', () => {
+      const node = findNodeById(state.tree, activeMenuNodeId);
+      if (!node) return;
+      pushUndo();
+      const col = document.getElementById('ncm-color-picker').value;
+      (function paint(n) {
+        n.branchColor = col;
+        n.children.forEach(paint);
+      })(node);
+      closeNodeMenu();
+      renderTree();
+    });
+
+    document.getElementById('ncm-range-btn').addEventListener('click', () => {
+      const node = findNodeById(state.tree, activeMenuNodeId);
+      if (!node) return;
+      const col = document.getElementById('ncm-color-picker').value;
+      state.ranges.push({ target: node.id, color: col, label: node.name || `Clade ${node.id}` });
+      syncRangesTextarea();
+      closeNodeMenu();
+      renderTree();
+      showToast('Added clade range highlight');
+    });
+
+    document.getElementById('ncm-swap-btn').addEventListener('click', () => {
+      const node = findNodeById(state.tree, activeMenuNodeId);
+      if (!node || node.children.length < 2) return;
+      pushUndo();
+      state.leafSort = 'none';
+      syncSegmentedUI('leafSort', 'none');
+      node.children.reverse();
+      closeNodeMenu();
+      renderTree();
+    });
+
+    document.getElementById('ncm-reroot-btn').addEventListener('click', () => {
+      const node = findNodeById(state.tree, activeMenuNodeId);
+      if (!node || node === state.tree) return;
+      pushUndo();
+      rerootAtNode(node);
+      closeNodeMenu();
+      renderTree();
+      fitToScreen();
+      showToast('Rerooted tree at selected node');
+    });
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      }
+      return fallbackCopy(text);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      return Promise.resolve();
+    }
+
+    let extractFileBase = 'clade_leaves';
+
+    document.getElementById('ncm-extract-leaves-btn').addEventListener('click', () => {
+      const node = findNodeById(state.tree, activeMenuNodeId);
+      if (!node) return;
+      const leaves = getAllLeaves(node).map(l => l.name || l.id);
+      const label = node.collapsedLabel || node.name || node.id;
+      extractFileBase = (label + '_leaves').replace(/[^a-zA-Z0-9_-]/g, '_');
+      document.getElementById('extract-modal-title').textContent =
+        `Leaf Names — ${label} (${leaves.length})`;
+      document.getElementById('extract-leaves-textarea').value = leaves.join('\n');
+      closeNodeMenu();
+      openModal('modal-extract');
+    });
+
+    document.getElementById('btn-copy-leaves').addEventListener('click', () => {
+      const text = document.getElementById('extract-leaves-textarea').value;
+      copyTextToClipboard(text).then(() => showToast('Copied leaf names to clipboard'));
+    });
+
+    document.getElementById('btn-download-leaves').addEventListener('click', () => {
+      const text = document.getElementById('extract-leaves-textarea').value;
+      downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), extractFileBase + '.txt');
+      showToast('Downloaded ' + extractFileBase + '.txt');
+    });
+
+    document.getElementById('ncm-copy-nwk-btn').addEventListener('click', () => {
+      const node = findNodeById(state.tree, activeMenuNodeId);
+      if (!node) return;
+      const nwk = serializeNewick(node) + ';';
+      const count = getAllLeaves(node).length;
+      closeNodeMenu();
+      copyTextToClipboard(nwk).then(() => {
+        showToast(`Copied subtree Newick (${count} leaves)`);
+      });
+    });
+
+
+    document.getElementById('ncm-delete-btn').addEventListener('click', () => {
+      const node = findNodeById(state.tree, activeMenuNodeId);
+      if (!node || !node.parent) return;
+      pushUndo();
+      const p = node.parent;
+      p.children = p.children.filter(c => c !== node);
+      if (p.children.length === 1 && p.parent) {
+        const only = p.children[0];
+        only.length = (only.length || 0) + (p.length || 0);
+        only.parent = p.parent;
+        p.parent.children = p.parent.children.map(c => c === p ? only : c);
+      }
+      closeNodeMenu();
+      renderTree();
+      showToast('Deleted node/clade');
+    });
+
+    function rerootAtNode(target) {
+      // Build path from target up to current root
+      const path = [];
+      let cur = target;
+      while (cur) {
+        path.push(cur);
+        cur = cur.parent;
+      }
+      const newRoot = {
+        id: 'n_' + (nodeCounter++),
+        name: '', length: null, bootstrap: null,
+        children: [], parent: null, collapsed: false, collapsedLabel: '',
+        branchColor: null, labelColor: null
+      };
+      const halfLen = (target.length || 0.1) / 2;
+      const oldParent = target.parent;
+      oldParent.children = oldParent.children.filter(c => c !== target);
+
+      // Reverse pointers along path from oldParent up to oldRoot
+      for (let i = 1; i < path.length - 1; i++) {
+        const u = path[i];
+        const up = path[i + 1];
+        up.children = up.children.filter(c => c !== u);
+        u.children.push(up);
+        up.length = u.length;
+        up.parent = u;
+      }
+
+      target.length = halfLen;
+      target.parent = newRoot;
+      oldParent.length = halfLen;
+      oldParent.parent = newRoot;
+      newRoot.children = [target, oldParent];
+      state.tree = newRoot;
+    }
+
+    function midpointRoot() {
+      const leaves = getAllLeaves(state.tree);
+      if (leaves.length < 2) return;
+      // Pick deepest leaf as proxy for midpoint rooting
+      computeSubtreeStats(state.tree, 0);
+      let deepest = leaves[0];
+      for (const l of leaves) {
+        if (l.depth > deepest.depth) deepest = l;
+      }
+      let cur = deepest;
+      const targetDepth = deepest.depth / 2;
+      while (cur.parent && cur.parent.depth > targetDepth) {
+        cur = cur.parent;
+      }
+      if (cur !== state.tree && cur.parent) {
+        pushUndo();
+        rerootAtNode(cur);
+        renderTree();
+        fitToScreen();
+        showToast('Applied midpoint rooting');
+      }
+    }
+
+    /* =========================================================================
+       10. DATASETS, EXPORT & UI BINDINGS
+       ========================================================================= */
+    function syncRangesTextarea() {
+      document.getElementById('ds-ranges-text').value =
+        state.ranges.map(r => `${r.target}, ${r.color}, ${r.label}`).join('\n');
+    }
+
+    function applyRangesFromText() {
+      const lines = document.getElementById('ds-ranges-text').value.split('\n');
+      state.ranges = [];
+      for (const line of lines) {
+        const parts = line.split(',').map(s => s.trim());
+        if (parts.length >= 2 && parts[0]) {
+          state.ranges.push({ target: parts[0], color: parts[1] || '#93c5fd', label: parts[2] || parts[0] });
+        }
+      }
+      renderTree();
+    }
+
+    function applyStripFromText() {
+      const lines = document.getElementById('ds-strip-text').value.split('\n');
+      state.colorStrip.data.clear();
+      const seen = new Map();
+      for (const line of lines) {
+        const parts = line.split(',').map(s => s.trim());
+        if (parts.length >= 2 && parts[0]) {
+          const color = parts[1] || '#3b82f6';
+          const label = parts[2] || color;
+          state.colorStrip.data.set(parts[0], { color, label });
+          if (!seen.has(label)) seen.set(label, color);
+        }
+      }
+      state.colorStrip.legend = Array.from(seen.entries()).map(([label, color]) => ({ label, color }));
+      renderTree();
+    }
+
+    function applyBarFromText() {
+      const lines = document.getElementById('ds-bar-text').value.split('\n');
+      state.barChart.data.clear();
+      for (const line of lines) {
+        const parts = line.split(',').map(s => s.trim());
+        if (parts.length >= 2 && parts[0]) {
+          const val = parseFloat(parts[1]);
+          if (!isNaN(val)) {
+            state.barChart.data.set(parts[0], { value: Math.max(0, val), color: parts[2] || '#3b82f6' });
+          }
+        }
+      }
+      renderTree();
+    }
+
+    function loadDemoDatasets() {
+      const leaves = getAllLeaves(state.tree);
+      const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'];
+      const groups = ['Family A', 'Family B', 'Family C', 'Family D', 'Family E'];
+      const stripLines = [];
+      const barLines = [];
+      leaves.forEach((l, idx) => {
+        const gi = Math.floor((idx / leaves.length) * colors.length);
+        stripLines.push(`${l.name}, ${colors[gi]}, ${groups[gi]}`);
+        barLines.push(`${l.name}, ${(20 + ((idx * 17) % 80)).toFixed(1)}, ${colors[gi]}`);
+      });
+      document.getElementById('ds-strip-text').value = stripLines.join('\n');
+      document.getElementById('ds-bar-text').value = barLines.join('\n');
+      document.getElementById('ds-strip-on').checked = true;
+      document.getElementById('ds-bar-on').checked = true;
+      state.colorStrip.enabled = true;
+      state.barChart.enabled = true;
+      applyStripFromText();
+      applyBarFromText();
+      showToast('Loaded demo Color Strip & Bar Chart datasets');
+    }
+
+    function exportTree() {
+      const fmt = document.getElementById('exp-format').value;
+      const baseName = (document.getElementById('exp-filename').value.trim() || 'treemaker_tree').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+      if (fmt === 'nwk') {
+        const nwk = serializeNewick(state.tree) + ';';
+        downloadBlob(new Blob([nwk], { type: 'text/plain' }), baseName + '.nwk');
+        showToast('Exported Newick file');
+        return;
+      }
+
+      const origSvg = document.getElementById('tree-svg');
+      const clone = origSvg.cloneNode(true);
+      // Remove hit targets and hover ring from export
+      const hitLayer = clone.querySelector('#layer-hit-targets');
+      if (hitLayer) hitLayer.remove();
+      const hovLayer = clone.querySelector('#layer-hover');
+      if (hovLayer) hovLayer.remove();
+
+      let w = origSvg.clientWidth || 1000;
+      let h = origSvg.clientHeight || 700;
+
+      if (state.exportArea === 'full') {
+        const vpOrig = origSvg.querySelector('#viewport');
+        const oldT = vpOrig.getAttribute('transform') || '';
+        vpOrig.setAttribute('transform', '');
+        const bbox = vpOrig.getBBox();
+        vpOrig.setAttribute('transform', oldT);
+
+        const pad = 36;
+        const vx = bbox.x - pad;
+        const vy = bbox.y - pad;
+        w = Math.max(200, Math.ceil(bbox.width + pad * 2));
+        h = Math.max(200, Math.ceil(bbox.height + pad * 2));
+        clone.querySelector('#viewport').setAttribute('transform', `translate(${-vx}, ${-vy})`);
+      }
+
+      clone.setAttribute('width', w);
+      clone.setAttribute('height', h);
+      clone.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      const bgRect = svgEl('rect', { x: 0, y: 0, width: w, height: h, fill: '#ffffff' });
+      clone.insertBefore(bgRect, clone.firstChild);
+
+      const svgStr = new XMLSerializer().serializeToString(clone);
+
+      if (fmt === 'svg') {
+        downloadBlob(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }), baseName + '.svg');
+        showToast('Exported SVG');
+      } else {
+        const scale = 3;
+        const img = new Image();
+        const url = URL.createObjectURL(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }));
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = w * scale;
+          canvas.height = h * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          canvas.toBlob((blob) => {
+            downloadBlob(blob, baseName + '.png');
+            showToast('Exported High-Res 3x PNG');
+          }, 'image/png');
+        };
+        img.src = url;
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    /* =========================================================================
+       11. UI HELPERS & EVENT LISTENERS
+       ========================================================================= */
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function syncSegmentedUI(segName, val) {
+      const grp = document.querySelector(`.seg-group[data-seg="${segName}"]`);
+      if (!grp) return;
+      grp.querySelectorAll('.seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.val === String(val));
+      });
+    }
+
+    function updateModeVisibility() {
+      const m = state.mode;
+      document.querySelectorAll('.mode-only-circular').forEach(el => el.style.display = m === 'circular' ? 'flex' : 'none');
+      document.querySelectorAll('.mode-only-rectangular').forEach(el => el.style.display = m === 'rectangular' ? 'flex' : 'none');
+      document.querySelectorAll('.mode-only-unrooted').forEach(el => el.style.display = m === 'unrooted' ? 'flex' : 'none');
+      document.querySelectorAll('.mode-not-unrooted').forEach(el => el.style.display = m !== 'unrooted' ? 'flex' : 'none');
+
+      const badge = document.getElementById('hint-mode-badge');
+      badge.textContent = state.quickCollapseMode
+        ? 'Quick Collapse: ON'
+        : m.charAt(0).toUpperCase() + m.slice(1);
+      badge.classList.toggle('qc', state.quickCollapseMode);
+    }
+
+    function loadNewickString(nwk, resetUndo = true) {
+      try {
+        const parsed = parseNewick(nwk);
+        state.rawNewick = nwk;
+        state.tree = parsed;
+        if (resetUndo) {
+          state.undoStack = [];
+          document.getElementById('btn-undo').disabled = true;
+        }
+        closeNodeMenu();
+        renderTree();
+        fitToScreen();
+      } catch (err) {
+        showToast('Error parsing Newick: ' + err.message);
+      }
+    }
+
+    function bindAllEvents() {
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      // Minimize / restore panel
+      document.getElementById('btn-min-panel').addEventListener('click', () => {
+        document.getElementById('control-panel').classList.add('minimized');
+        document.getElementById('btn-restore-panel').style.display = 'inline-flex';
+      });
+      document.getElementById('btn-restore-panel').addEventListener('click', () => {
+        document.getElementById('control-panel').classList.remove('minimized');
+        document.getElementById('btn-restore-panel').style.display = 'none';
+      });
+
+      // Upload & Paste Newick
+      document.getElementById('btn-upload-nwk').addEventListener('click', () => {
+        document.getElementById('nwk-file-input').click();
+      });
+      document.getElementById('nwk-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          loadNewickString(ev.target.result, true);
+          showToast('Loaded ' + file.name);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-paste-nwk').addEventListener('click', () => {
+        document.getElementById('paste-nwk-textarea').value = state.rawNewick;
+        openModal('modal-paste');
+      });
+      document.getElementById('btn-confirm-paste').addEventListener('click', () => {
+        const txt = document.getElementById('paste-nwk-textarea').value.trim();
+        if (txt) loadNewickString(txt, true);
+        closeModal('modal-paste');
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+
+      // Sample tree dropdown
+      document.getElementById('sample-tree-select').addEventListener('change', (e) => {
+        loadNewickString(e.target.value === 'uniprot' ? UNIPROT_NEWICK : VERTEBRATE_NEWICK, true);
+        showToast('Loaded sample tree');
+      });
+
+      // Quick Collapse Mode toggle
+      document.getElementById('btn-quick-collapse').addEventListener('click', () => {
+        state.quickCollapseMode = !state.quickCollapseMode;
+        const btn = document.getElementById('btn-quick-collapse');
+        btn.classList.toggle('quick-collapse-active', state.quickCollapseMode);
+        btn.innerHTML = state.quickCollapseMode
+          ? '&#9660; Quick Collapse Mode: ON'
+          : '&#9654; Quick Collapse Mode: OFF';
+        canvasContainer.classList.toggle('quick-collapse-cursor', state.quickCollapseMode);
+        updateModeVisibility();
+        showToast(state.quickCollapseMode
+          ? 'Quick Collapse ON: Click any internal node or branch to collapse/expand'
+          : 'Quick Collapse OFF: Click opens Node Action Menu');
+      });
+
+      // Search & Zoom
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderTree();
+      });
+      document.getElementById('search-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') zoomToSearchMatches();
+      });
+      document.getElementById('search-count').addEventListener('click', zoomToSearchMatches);
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        state.zoom = Math.min(8, state.zoom * 1.2);
+        updateViewportTransform();
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        state.zoom = Math.max(0.1, state.zoom / 1.2);
+        updateViewportTransform();
+      });
+      document.getElementById('btn-fit').addEventListener('click', fitToScreen);
+
+      // Segmented controls
+      document.querySelectorAll('.seg-group').forEach(grp => {
+        const key = grp.dataset.seg;
+        grp.querySelectorAll('.seg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            grp.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            let val = btn.dataset.val;
+            if (val === 'true') val = true;
+            else if (val === 'false') val = false;
+            state[key] = val;
+            if (key === 'mode') {
+              updateModeVisibility();
+              renderTree();
+              fitToScreen();
+            } else {
+              renderTree();
+            }
+          });
+        });
+      });
+
+      // Numeric / Color / Select inputs
+      const bindInput = (id, key, parser = (v) => v) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', () => {
+          state[key] = parser(el.value);
+          renderTree();
+        });
+      };
+
+      bindInput('opt-rotation', 'rotation', Number);
+      bindInput('opt-arc', 'arc', Number);
+      bindInput('opt-daylight', 'daylightIter', Number);
+      bindInput('opt-font', 'fontFamily');
+      bindInput('opt-font-size', 'fontSize', Number);
+      bindInput('opt-font-color', 'fontColor');
+      bindInput('opt-label-shift', 'labelShift', Number);
+      bindInput('opt-branch-width', 'branchWidth', Number);
+      bindInput('opt-branch-color', 'branchColor');
+      bindInput('opt-dash-width', 'dashWidth', Number);
+      bindInput('opt-dash-color', 'dashColor');
+      bindInput('opt-scale-x', 'scaleX', Number);
+      bindInput('opt-scale-y', 'scaleY', Number);
+      bindInput('opt-scale-text', 'scaleText');
+      bindInput('opt-scale-font', 'scaleFont', Number);
+      bindInput('opt-scale-width', 'scaleWidth', Number);
+      bindInput('opt-scale-color', 'scaleColor');
+      bindInput('opt-scale-fixed', 'scaleFixed', Number);
+      bindInput('opt-collapsed-color', 'collapsedColor');
+      bindInput('opt-collapsed-opacity', 'collapsedOpacity', Number);
+      bindInput('opt-collapsed-spacing', 'collapsedSpacing', Number);
+      bindInput('opt-collapsed-font-factor', 'collapsedFontFactor', Number);
+      bindInput('opt-collapsed-size', 'collapsedSize', Number);
+
+      document.getElementById('opt-font-bold').addEventListener('click', (e) => {
+        state.fontBold = !state.fontBold;
+        e.currentTarget.classList.toggle('active', state.fontBold);
+        renderTree();
+      });
+      document.getElementById('opt-font-italic').addEventListener('click', (e) => {
+        state.fontItalic = !state.fontItalic;
+        e.currentTarget.classList.toggle('active', state.fontItalic);
+        renderTree();
+      });
+
+      // Un-collapse all & Auto-collapse
+      document.getElementById('btn-uncollapse-all').addEventListener('click', () => {
+        pushUndo();
+        (function uncol(n) { n.collapsed = false; n.children.forEach(uncol); })(state.tree);
+        renderTree();
+        showToast('Expanded all clades');
+      });
+
+      document.getElementById('btn-col-brl').addEventListener('click', () => {
+        const thresh = parseFloat(document.getElementById('auto-col-brl').value);
+        if (isNaN(thresh)) return;
+        pushUndo();
+        computeSubtreeStats(state.tree, 0);
+        let count = 0;
+        (function walk(n) {
+          if (n !== state.tree && n.children.length > 0 && n.avgBrl < thresh) {
+            n.collapsed = true;
+            count++;
+            return;
+          }
+          n.children.forEach(walk);
+        })(state.tree);
+        renderTree();
+        showToast(`Collapsed ${count} clade(s) with avg.BRL < ${thresh}`);
+      });
+
+      document.getElementById('btn-col-bs').addEventListener('click', () => {
+        const thresh = parseFloat(document.getElementById('auto-col-bs').value);
+        if (isNaN(thresh)) return;
+        pushUndo();
+        let count = 0;
+        (function walk(n) {
+          if (n !== state.tree && n.children.length > 0 && n.bootstrap !== null && n.bootstrap < thresh) {
+            n.collapsed = true;
+            count++;
+            return;
+          }
+          n.children.forEach(walk);
+        })(state.tree);
+        renderTree();
+        showToast(`Collapsed ${count} clade(s) with bootstrap < ${thresh}`);
+      });
+
+      document.getElementById('btn-col-text').addEventListener('click', () => {
+        const q = document.getElementById('auto-col-text').value.trim().toLowerCase();
+        if (!q) return;
+        pushUndo();
+        let count = 0;
+        (function walk(n) {
+          if (n !== state.tree && n.children.length > 0) {
+            const leaves = getAllLeaves(n);
+            if (leaves.every(l => (l.name || '').toLowerCase().includes(q))) {
+              n.collapsed = true;
+              n.collapsedLabel = q.toUpperCase() + ` (${leaves.length})`;
+              count++;
+              return;
+            }
+          }
+          n.children.forEach(walk);
+        })(state.tree);
+        renderTree();
+        showToast(`Collapsed ${count} matching clade(s)`);
+      });
+
+      document.getElementById('btn-del-bs').addEventListener('click', () => {
+        const thresh = parseFloat(document.getElementById('auto-del-bs').value);
+        if (isNaN(thresh) || thresh <= 0) return;
+        pushUndo();
+        let removed = 0;
+        (function prune(n) {
+          const next = [];
+          for (const c of n.children) {
+            prune(c);
+            if (c.children.length > 0 && c.bootstrap !== null && c.bootstrap < thresh) {
+              for (const gc of c.children) {
+                gc.length = (gc.length || 0) + (c.length || 0);
+                gc.parent = n;
+                next.push(gc);
+              }
+              removed++;
+            } else {
+              next.push(c);
+            }
+          }
+          n.children = next;
+        })(state.tree);
+        renderTree();
+        showToast(`Collapsed ${removed} low-support branch(es) into polytomies`);
+      });
+
+      // Bulk edit labels & Midpoint root
+      document.getElementById('btn-bulk-labels').addEventListener('click', () => {
+        const leaves = getAllLeaves(state.tree);
+        document.getElementById('bulk-labels-textarea').value =
+          leaves.map(l => `${l.name}, ${l.name}`).join('\n');
+        openModal('modal-bulk');
+      });
+      document.getElementById('btn-confirm-bulk').addEventListener('click', () => {
+        pushUndo();
+        const lines = document.getElementById('bulk-labels-textarea').value.split('\n');
+        const map = new Map();
+        for (const line of lines) {
+          const [oldN, newN] = line.split(',').map(s => (s || '').trim());
+          if (oldN && newN) map.set(oldN, newN);
+        }
+        getAllLeaves(state.tree).forEach(l => {
+          if (map.has(l.name)) l.name = map.get(l.name);
+        });
+        closeModal('modal-bulk');
+        renderTree();
+        showToast('Updated leaf labels');
+      });
+
+      document.getElementById('btn-midpoint-root').addEventListener('click', midpointRoot);
+
+      // Datasets tab
+      document.getElementById('btn-load-demo-ds').addEventListener('click', loadDemoDatasets);
+      document.getElementById('btn-clear-ds').addEventListener('click', () => {
+        state.ranges = [];
+        state.colorStrip.data.clear();
+        state.colorStrip.legend = [];
+        state.colorStrip.enabled = false;
+        state.barChart.data.clear();
+        state.barChart.enabled = false;
+        document.getElementById('ds-ranges-text').value = '';
+        document.getElementById('ds-strip-text').value = '';
+        document.getElementById('ds-bar-text').value = '';
+        document.getElementById('ds-strip-on').checked = false;
+        document.getElementById('ds-bar-on').checked = false;
+        renderTree();
+        showToast('Cleared all datasets');
+      });
+      document.getElementById('ds-ranges-on').addEventListener('change', (e) => {
+        state.showRanges = e.target.checked;
+        syncSegmentedUI('showRanges', state.showRanges);
+        renderTree();
+      });
+      document.getElementById('btn-apply-ranges').addEventListener('click', applyRangesFromText);
+      document.getElementById('ds-strip-on').addEventListener('change', (e) => {
+        state.colorStrip.enabled = e.target.checked;
+        renderTree();
+      });
+      document.getElementById('ds-strip-width').addEventListener('input', (e) => {
+        state.colorStrip.width = Number(e.target.value) || 14;
+        renderTree();
+      });
+      document.getElementById('btn-apply-strip').addEventListener('click', applyStripFromText);
+      document.getElementById('ds-bar-on').addEventListener('change', (e) => {
+        state.barChart.enabled = e.target.checked;
+        renderTree();
+      });
+      document.getElementById('ds-bar-width').addEventListener('input', (e) => {
+        state.barChart.maxWidth = Number(e.target.value) || 60;
+        renderTree();
+      });
+      document.getElementById('btn-apply-bar').addEventListener('click', applyBarFromText);
+
+      // Export
+      document.getElementById('btn-do-export').addEventListener('click', exportTree);
+
+      // Footer
+      document.getElementById('btn-views').addEventListener('click', () => {
+        const key = 'treemaker_saved_view_v1';
+        const btn = document.getElementById('btn-views');
+        if (btn.dataset.saved === '1') {
+          try {
+            const saved = JSON.parse(localStorage.getItem(key) || '{}');
+            Object.assign(state, saved);
+            updateModeVisibility();
+            renderTree();
+            fitToScreen();
+            showToast('Restored saved view');
+          } catch (_) {}
+        } else {
+          localStorage.setItem(key, JSON.stringify({
+            mode: state.mode, rotation: state.rotation, arc: state.arc,
+            daylightIter: state.daylightIter, useBranchLengths: state.useBranchLengths,
+            fontSize: state.fontSize, labelPos: state.labelPos, collapsedShape: state.collapsedShape
+          }));
+          btn.dataset.saved = '1';
+          btn.innerHTML = '&#8634; Load View';
+          showToast('Saved current view');
+        }
+      });
+      document.getElementById('btn-undo').addEventListener('click', performUndo);
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        loadNewickString(state.rawNewick, true);
+        showToast('Reset tree');
+      });
+    }
+
+    /* =========================================================================
+       12. INITIALIZE
+       ========================================================================= */
+    bindAllEvents();
+    updateModeVisibility();
+    loadNewickString(UNIPROT_NEWICK, true);
+  })();
+  </script>
+</body>
+</html>
