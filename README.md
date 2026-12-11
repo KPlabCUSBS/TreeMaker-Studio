@@ -48,4 +48,4 @@ A lightweight, zero-dependency, browser-based phylogenetic tree viewer, editor, 
 - **Zoom to search matches** Press Enter in search bar or click the match count badge
 
 ### License
-This project is open source and available under the MIT License.
+This project is open source and available under the [MIT License](LICENSE).
